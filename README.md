@@ -4,12 +4,12 @@ A shopping assistant that finds the cheapest trustworthy offer for a product acr
 
 It earns two ways: paid plans (Stripe, test mode) and affiliate links built from your own IDs.
 
-**Zero runtime dependencies.** Node 20+, static front end, one serverless function.
+**Zero runtime dependencies.** Node 20+, static front end, one serverless function. The page loads Fraunces, Instrument Sans and JetBrains Mono from Google Fonts, with system fallbacks.
 
 ## Run it
 
 ```
-npm test        # 13 tests: landed cost, trust, affiliate links, ranking, plans, tokens
+npm test        # 16 tests: landed cost, trust, affiliate links, ranking, plans, tokens
 npm start       # http://localhost:3000, demo mode, no keys needed
 ```
 
@@ -29,6 +29,18 @@ npm start       # http://localhost:3000, demo mode, no keys needed
 | Payments | Stripe Checkout in **test mode only**. A key that does not start with `sk_test_` is refused |
 
 Nothing here scrapes retailers. Live prices have to come from an official API, a licensed feed, or you.
+
+## Accounts and the free preview
+
+Anyone can check a link or name with no account and sees the single cheapest trusted offer. A free account unlocks every ranked offer, the savings figure, and the offers we held back with reasons. The server withholds that data for signed-out visitors, so it is not just blurred in the browser (a test checks it).
+
+- **Real accounts:** set `GOOGLE_CLIENT_ID` (Google Cloud console, OAuth web client, add your site as an authorised origin). The server verifies the Google ID token and the verified email, then issues a 30-day signed session. Also set `APP_SECRET`.
+- **Demo sign-in:** with no Google ID, the dialog takes any email and does **not** verify it. It is labelled as such and exists so you can try the flow. Set `ALLOW_DEMO_SIGNIN=0` in production.
+- There is no user database, so no password login, no saved history and no free-tier quotas. Add a database before you build those.
+
+## Sharing
+
+"Share this find" uses the phone share sheet or copies a link that reopens the same search (`/?q=...&to=IN`). The invite box copies the site link. The `ref` parameter is not tracked: there is no referral reward system yet, and the site does not claim one.
 
 ## How "legit" is defined
 

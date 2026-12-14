@@ -3,117 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Landed: the cheapest price is the one after customs</title>
-<meta name="description" content="Find the cheapest trustworthy offer for a product across countries, priced as it lands at your door: shipping, duty, tax and currency included.">
+<title>Landed: the real price of anything, anywhere</title>
+<meta name="description" content="Paste a link or a product name. Landed compares offers across countries at the price that actually reaches your door, and tells you which seller you can trust.">
+<meta name="theme-color" content="#0b0a08">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="grain" aria-hidden="true"></div>
 <header class="top">
-  <a class="mark" href="#top" aria-label="Landed home"><span>L</span>anded</a>
-  <nav><a href="#how">How it decides</a><a href="#links">Link builder</a><a href="#pricing">Pricing</a><a href="#disclosure">Disclosure</a></nav>
-  <span id="mode" class="pill" role="status">checking…</span>
+  <a class="mark" href="#top" aria-label="Landed home">Landed<i>.</i></a>
+  <nav><a href="#how">How it works</a><a href="#pricing">Plans</a><a href="#invite">Invite</a></nav>
+  <span id="mode" class="pill" role="status">checking</span>
+  <button id="authBtn" class="ghost" type="button">Sign in</button>
 </header>
 
 <main id="top">
 <section class="hero">
-  <div class="hero-copy reveal">
-    <p class="kicker">Cross-border price check</p>
-    <h1>The cheapest price is the one <em>after customs.</em></h1>
-    <p class="lede">Give it a product name, a link or a photo. It lines up offers from different countries, adds shipping, duty, tax and the currency conversion, then shows which seller you can reasonably trust, and why.</p>
+  <div class="hero-copy">
+    <p class="kicker r">Cross-border price intelligence</p>
+    <h1 class="r">The real price of anything, <em>anywhere.</em></h1>
+    <p class="lede r">Paste a link or name a product. We line up offers from different countries, add shipping, duty, tax and exchange rate, and tell you who is safe to buy from.</p>
+
+    <form id="slip" class="finder r" autocomplete="off">
+      <div class="finder-bar">
+        <input id="q" placeholder="Paste a product link or type a name" maxlength="400" aria-label="Product link or name" required>
+        <label class="photo" title="Search by photo"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
+        <button class="go" id="go" type="submit">Find it</button>
+      </div>
+      <div class="finder-opts">
+        <label>Delivering to <select id="dest"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
+        <label>Card forex fee <input id="fxFee" type="number" min="0" max="10" step="0.1" value="0" aria-label="Card forex fee percent"> %</label>
+        <span class="chips" id="chips"></span>
+      </div>
+      <div id="confirm" class="confirm" hidden>
+        <label>Is this the product? Fix the name if it is not.<input id="confName" maxlength="140"></label>
+        <p class="hint" id="confNote"></p>
+        <button class="go sm" id="confGo" type="button">Compare this product</button>
+      </div>
+      <p id="err" class="err" role="alert" hidden></p>
+      <p class="hint" id="demoHint"></p>
+    </form>
   </div>
 
-  <form id="slip" class="slip reveal" autocomplete="off">
-    <div class="slip-head"><span>DECLARATION</span><span id="slipNo">No. 0001</span></div>
-    <div class="tabs" role="tablist" aria-label="Input type">
-      <button type="button" role="tab" aria-selected="true" data-t="name">Name</button>
-      <button type="button" role="tab" aria-selected="false" data-t="link">Link</button>
-      <button type="button" role="tab" aria-selected="false" data-t="image">Photo</button>
-    </div>
-    <label class="field" data-for="name"><span>Product name</span><input id="inName" placeholder="e.g. Aurora X2 wireless headphones" maxlength="140"></label>
-    <label class="field" data-for="link" hidden><span>Product link</span><input id="inLink" type="url" placeholder="https://www.amazon.in/dp/…"></label>
-    <label class="field" data-for="image" hidden><span>Product photo</span><input id="inImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
-    <p id="imgNote" class="hint" hidden></p>
-    <div class="row2">
-      <label class="field"><span>I live in</span>
-        <select id="dest"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
-      <label class="field"><span>Card forex fee %</span><input id="fxFee" type="number" min="0" max="10" step="0.1" value="0"></label>
-    </div>
-    <button class="go" id="go" type="submit">Find the cheapest legit offer</button>
-    <p class="hint" id="demoHint"></p>
-    <div id="confirm" class="confirm" hidden>
-      <label class="field"><span>Is this the product? Edit it if not.</span><input id="confName" maxlength="140"></label>
-      <p class="hint" id="confNote"></p>
-      <button class="go alt" id="confGo" type="button">Compare this product</button>
-    </div>
-    <p id="err" class="err" role="alert" hidden></p>
-  </form>
+  <svg class="route r" viewBox="0 0 560 420" aria-hidden="true">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="#d9b877" stop-opacity=".55"/><stop offset="1" stop-color="#d9b877" stop-opacity="0"/></radialGradient></defs>
+    <g class="dots"></g>
+    <path class="arc a1" d="M70 150 Q250 -10 450 250"/><path class="arc a2" d="M240 90 Q360 70 450 250"/><path class="arc a3" d="M300 120 Q400 110 450 250"/><path class="arc a4 win" d="M390 330 Q440 300 450 250"/>
+    <circle cx="450" cy="250" r="46" fill="url(#glow)"/><circle class="pulse" cx="450" cy="250" r="9"/>
+    <g class="nodes"><circle cx="70" cy="150" r="5"/><circle cx="240" cy="90" r="5"/><circle cx="300" cy="120" r="5"/><circle cx="390" cy="330" r="5"/></g>
+    <g class="lbl"><text x="52" y="176">US</text><text x="228" y="76">GB</text><text x="296" y="146">DE</text><text x="378" y="356">AE</text><text x="466" y="226">YOU</text></g>
+  </svg>
 </section>
 
 <section id="results" class="results" hidden aria-live="polite"></section>
 
-<section class="own reveal">
+<section class="trio r">
+  <div><b>01</b><h3>Landed, not listed</h3><p>Price, shipping, import duty, tax and your card's forex fee, converted at one dated rate. Estimates are labelled as estimates.</p></div>
+  <div><b>02</b><h3>Trust you can inspect</h3><p>Six visible checks per seller. If we do not know something it says unknown. It never gets quietly scored as fine.</p></div>
+  <div><b>03</b><h3>Nobody pays to rank higher</h3><p>Some links earn us a commission. The order of results ignores that completely, and a test in the repo checks it.</p></div>
+</section>
+
+<section class="own r">
   <details id="ownBox">
-    <summary>Found offers yourself? Enter them and get the same landed-cost and trust check <span>(real data, your own)</span></summary>
+    <summary>Found offers yourself? Add them and get the same check <span>real data, your own</span></summary>
     <form id="ownForm" class="own-form">
-      <label class="field"><span>Link</span><input name="url" type="url" required placeholder="https://…"></label>
-      <label class="field"><span>Shop name</span><input name="retailerName" placeholder="optional"></label>
-      <label class="field"><span>Ships from</span><select name="country"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
-      <label class="field"><span>Price</span><input name="price" type="number" step="0.01" min="0.01" required></label>
-      <label class="field"><span>Currency</span><select name="currency"><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>AED</option></select></label>
-      <label class="field"><span>Shipping to me</span><input name="shipping" type="number" step="0.01" min="0" value="0"></label>
-      <label class="field"><span>Seller type</span><select name="sellerType"><option value="">Not sure</option><option value="brand_official">The brand itself</option><option value="authorised_retailer">Authorised retailer</option><option value="marketplace_first_party">Marketplace sells it</option><option value="marketplace_third_party">Third-party on marketplace</option><option value="gray_market">Gray market or unknown reseller</option></select></label>
-      <label class="field"><span>Return days</span><input name="returnDays" type="number" min="0" placeholder="blank if unknown"></label>
-      <label class="field"><span>Warranty valid in my country?</span><select name="warrantyValidInDest"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
-      <label class="field"><span>Buyer protection?</span><select name="buyerProtection"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      <label>Link<input name="url" type="url" required placeholder="https://"></label>
+      <label>Shop name<input name="retailerName" placeholder="optional"></label>
+      <label>Ships from<select name="country"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
+      <label>Price<input name="price" type="number" step="0.01" min="0.01" required></label>
+      <label>Currency<select name="currency"><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>AED</option></select></label>
+      <label>Shipping to me<input name="shipping" type="number" step="0.01" min="0" value="0"></label>
+      <label>Seller type<select name="sellerType"><option value="">Not sure</option><option value="brand_official">The brand itself</option><option value="authorised_retailer">Authorised retailer</option><option value="marketplace_first_party">Marketplace sells it</option><option value="marketplace_third_party">Third party on marketplace</option><option value="gray_market">Gray market or unknown reseller</option></select></label>
+      <label>Return days<input name="returnDays" type="number" min="0" placeholder="blank if unknown"></label>
+      <label>Warranty valid in my country?<select name="warrantyValidInDest"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      <label>Buyer protection?<select name="buyerProtection"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
       <label class="check"><input type="checkbox" name="dutiesIncluded"> Seller says duties and taxes are prepaid</label>
-      <div class="own-actions"><button class="go alt" type="submit">Add offer</button><button class="go" id="ownRun" type="button">Compare my offers</button><span id="ownCount" class="hint">0 offers added</span></div>
+      <div class="own-actions"><button class="go sm ghosty" type="submit">Add offer</button><button class="go sm" id="ownRun" type="button">Compare my offers</button><span id="ownCount" class="hint">0 offers added</span></div>
     </form>
   </details>
 </section>
 
-<section id="how" class="how reveal">
-  <h2>How it decides</h2>
+<section id="how" class="how r">
+  <h2>What "legit" means here</h2>
   <div class="cols">
+    <ul class="crit">
+      <li><b>30</b> Seller type</li><li><b>20</b> Return policy</li><li><b>20</b> Warranty valid in your country</li>
+      <li><b>15</b> Marketplace buyer protection</li><li><b>10</b> Seller rating, as the source supplied it</li><li><b>5</b> Secure page</li>
+    </ul>
     <div>
-      <h3>Landed cost, not sticker price</h3>
-      <p>Item price, then shipping, then import duty, then tax, then your card's forex fee if you set one. Everything is converted at one dated exchange rate, shown on every result. Duty and tax are <b>estimates</b> from rough rates and are always labelled that way.</p>
-    </div>
-    <div>
-      <h3>Trust is a checklist</h3>
-      <ul class="crit">
-        <li><b>30</b> Seller type</li><li><b>20</b> Return policy</li><li><b>20</b> Warranty valid in your country</li>
-        <li><b>15</b> Marketplace buyer protection</li><li><b>10</b> Seller rating, as the source supplied it</li><li><b>5</b> Secure page</li>
-      </ul>
-      <p>If we do not know something, it stays "unknown" and is not scored as good. Under half the checklist known means <b>unverified</b>. Gray-market sellers and non-https pages are held no matter the price.</p>
-    </div>
-    <div>
-      <h3>What we cannot verify</h3>
-      <p>We cannot confirm a seller is honest, that an item is genuine, that a warranty will be honoured, or what customs will actually charge. We do not read reviews and we do not invent ratings. A "trusted" tag means the checklist passed on the facts we had, not a guarantee.</p>
+      <p>Under half the checklist known means <b>unverified</b>. Gray-market sellers and non-https pages are held at any price. Only trusted offers can win, and if none pass we recommend nothing.</p>
+      <p class="mute">What we cannot verify: that a seller is honest, that an item is genuine, that a warranty will be honoured, or what customs will really charge. A trusted tag means the checklist passed on the facts we had. It is not a guarantee.</p>
     </div>
   </div>
 </section>
 
-<section id="links" class="links reveal">
-  <h2>Affiliate link builder</h2>
-  <p class="lede sm">Paste any Amazon or Flipkart product link. If the site owner has set their own affiliate IDs, you get the tagged link. Otherwise you get the plain link and the reason.</p>
-  <form id="affForm" class="aff"><input id="affUrl" type="url" required placeholder="https://www.amazon.in/dp/…"><button class="go" type="submit">Build link</button></form>
-  <div id="affOut" class="aff-out" hidden></div>
+<section id="invite" class="invite r">
+  <h2>Know someone who overpays online?</h2>
+  <p class="lede sm">Send them Landed. The link checker is free for everyone, and it takes ten seconds.</p>
+  <div class="invite-row"><input id="inviteLink" readonly aria-label="Invite link"><button class="go sm" id="inviteBtn" type="button">Copy invite</button></div>
 </section>
 
-<section id="pricing" class="pricing reveal">
-  <h2>Pricing</h2>
-  <p class="lede sm">Name and link comparisons stay free. Photo search costs real model calls, so it sits behind a plan. <b id="payNote"></b></p>
+<section id="pricing" class="pricing r">
+  <h2>Plans</h2>
+  <p class="lede sm">Checking a link is free, no account. Create a free account to see every offer ranked. Photo search costs real model calls, so it sits behind a plan. <b id="payNote"></b></p>
   <div class="plans" id="plans"></div>
   <p id="payMsg" class="hint"></p>
 </section>
 
-<section id="disclosure" class="disclosure reveal">
+<section id="links" class="links r">
+  <h2>Support link</h2>
+  <p class="lede sm">Already know what you want on Amazon or Flipkart? Paste the link and open it through us. It costs you nothing and supports the site.</p>
+  <form id="affForm" class="aff"><input id="affUrl" type="url" required placeholder="https://www.amazon.in/dp/"><button class="go sm" type="submit">Make link</button></form>
+  <div id="affOut" class="aff-out" hidden></div>
+</section>
+
+<section id="disclosure" class="disclosure r">
   <h2>Disclosure</h2>
-  <p>Some links on this site are affiliate links. If you buy through one, the site owner may earn a commission at no extra cost to you. <b>Affiliate status never changes the order of results.</b> Ranking uses landed cost and the trust checklist only, and a test in the repo checks that. Amazon links carry this notice: "As an Amazon Associate I earn from qualifying purchases."</p>
-  <p>Anything marked <b>DEMO</b> is fictional sample data, shown to demonstrate the layout. It is never a real price or a real seller.</p>
+  <p>Some links on this site are affiliate links. If you buy through one, the site owner may earn a commission at no extra cost to you. <b>Affiliate status never changes the order of results.</b> Amazon links carry this notice: "As an Amazon Associate I earn from qualifying purchases."</p>
+  <p>Anything marked <b>DEMO</b> is fictional sample data that shows the layout. It is never a real price or a real seller.</p>
 </section>
 </main>
-<footer class="foot">Landed. Duty and tax figures are estimates. Check customs rules and the seller before you buy. Payments run in Stripe test mode.</footer>
+<footer class="foot">Landed. Duty and tax are estimates. Check customs rules and the seller before you buy. Payments run in Stripe test mode.</footer>
+
+<dialog id="authDlg">
+  <form method="dialog"><button class="x" aria-label="Close">×</button></form>
+  <h3>Create your free account</h3>
+  <p class="mute">See every offer ranked, the ones we held back, and why. Takes one click.</p>
+  <div id="gBtn"></div>
+  <form id="demoSign" hidden>
+    <p class="demo-warn">Demo sign-in. It does not verify your email, so anyone can type any address. Real accounts switch on when the owner sets a Google client ID.</p>
+    <input id="demoEmail" type="email" required placeholder="you@example.com" aria-label="Email"><button class="go sm" type="submit">Continue</button>
+  </form>
+  <p id="authErr" class="err" hidden></p>
+</dialog>
 <script src="app.js" type="module"></script>
 </body>
 </html>

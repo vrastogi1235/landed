@@ -104,3 +104,30 @@ test('unbuilt adapters say so instead of returning data', async () => {
   await assert.rejects(SOURCES['amazon-paapi'].search('x'), /not implemented/);
   assert.equal(SOURCES.demo.configured({}), true); assert.ok(SAMPLE_RATES.live === false);
 });
+
+import { limitForAnon } from '../lib/compare.js';
+import { signIn, authSecret } from '../lib/auth.js';
+
+test('anonymous results keep only the winner; withheld data is absent, not hidden', () => {
+  const offers = [{ ...good, id: 'a', price: 120 }, { ...good, id: 'b', price: 90 }, { ...good, id: 'c', price: 50, sellerType: 'gray_market' }];
+  const r = limitForAnon(compareOffers(offers, 'US', R));
+  assert.equal(r.winner.offer.id, 'b'); assert.deepEqual([r.others.length, r.held.length, r.saving, r.cheaperButHeld], [0, 0, null, null]);
+  assert.deepEqual(r.locked, { others: 1, held: 1, cheaperHeld: true });
+  assert.ok(!JSON.stringify(r).includes('"id":"a"') && !JSON.stringify(r).includes('"id":"c"'));
+});
+
+test('demo sign-in issues a verifiable account token, rejects bad email, and is off when Google is set', async () => {
+  const { token, verified } = await signIn({ email: 'A@B.com' }, {});
+  assert.equal(verified, false); assert.equal(verifyToken(token, authSecret({})).email, 'a@b.com');
+  assert.equal(verifyToken(token, 'wrong'), null);
+  await assert.rejects(signIn({ email: 'nope' }, {}), /valid email/);
+  await assert.rejects(signIn({ email: 'a@b.com' }, { GOOGLE_CLIENT_ID: 'id', APP_SECRET: 's' }), /Google/);
+});
+
+test('google sign-in checks audience and verified email', async () => {
+  const ok = (j) => async () => ({ ok: true, json: async () => j });
+  const env = { GOOGLE_CLIENT_ID: 'cid', APP_SECRET: 's' };
+  assert.equal((await signIn({ credential: 'x' }, env, ok({ aud: 'cid', email: 'a@b.com', email_verified: 'true' }))).verified, true);
+  await assert.rejects(signIn({ credential: 'x' }, env, ok({ aud: 'other', email: 'a@b.com', email_verified: 'true' })), /verified/);
+  await assert.rejects(signIn({ credential: 'x' }, env, ok({ aud: 'cid', email: 'a@b.com', email_verified: 'false' })), /verified/);
+});
