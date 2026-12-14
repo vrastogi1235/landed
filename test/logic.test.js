@@ -127,7 +127,7 @@ test('demo sign-in issues a verifiable account token, rejects bad email, and is 
 test('google sign-in checks audience and verified email', async () => {
   const ok = (j) => async () => ({ ok: true, json: async () => j });
   const env = { GOOGLE_CLIENT_ID: 'cid', APP_SECRET: 's' };
-  assert.equal((await signIn({ credential: 'x' }, env, ok({ aud: 'cid', email: 'a@b.com', email_verified: 'true' }))).verified, true);
+  assert.equal((await signIn({ credential: 'x' }, env, ok({ aud: 'cid', iss: 'https://accounts.google.com', email: 'a@b.com', email_verified: 'true' }))).verified, true);
   await assert.rejects(signIn({ credential: 'x' }, env, ok({ aud: 'other', email: 'a@b.com', email_verified: 'true' })), /verified/);
   await assert.rejects(signIn({ credential: 'x' }, env, ok({ aud: 'cid', email: 'a@b.com', email_verified: 'false' })), /verified/);
 });

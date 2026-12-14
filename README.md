@@ -101,3 +101,13 @@ See [docs/PRICING-AND-COSTS.md](docs/PRICING-AND-COSTS.md) and run `node scripts
 Fresh searches (not cache hits) are metered: 5 a day signed out, 100 a day with an account, 30 photos a day, and a monthly ceiling (`MAX_FRESH_PER_MONTH`, default 2000) that pauses search before a data source can overbill you. Results are cached for 3 hours by product name, and cache hits cost nothing and do not count. Signed-out visitors are counted by a salted hash of their IP, never the raw address. Demo data is not metered.
 
 The default store is in memory, which is fine on your laptop but **not a real limit on Vercel or Netlify**, because every function instance has its own copy. For production create a free Upstash Redis database and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A paid data source refuses to run without it. The limits are "fair use" numbers I picked, so tune them with [docs/PRICING-AND-COSTS.md](docs/PRICING-AND-COSTS.md). Tell people "up to 100 searches a day", not "unlimited".
+
+## Security
+
+What is in place: a strict Content-Security-Policy (no inline or eval scripts), HSTS, nosniff, frame-ancestors none, and the same headers on API responses; a 5 MB body cap; generic 500 errors that never echo internals; signed, expiring tokens compared in constant time; auth and plan tokens that cannot stand in for each other; http/https-only URLs; every server string HTML-escaped in the page; throttles on sign-in and checkout; Stripe test keys only (live keys are refused); an optional `SITE_URL` so a spoofed Host header cannot steer the Stripe return link; and zero runtime dependencies, so there is no package supply chain to audit. 37 tests cover these, including forged tokens, path traversal and a secrets scan.
+
+What I did **not** do: a third-party penetration test, a dependency scan (nothing to scan), or load testing. This is my own review, so treat it as a solid baseline, not a certificate. Known limits: without Upstash the rate limits are per instance; demo sign-in does not verify email; a shared Stripe session id can mint a plan token until it expires; there is no webhook, so cancellations are not noticed until the token expires.
+
+## Deploy in one click
+
+After you push this repo: **Vercel** `https://vercel.com/new/clone?repository-url=https://github.com/vrastogi1235/landed` or **Netlify** `https://app.netlify.com/start/deploy?repository=https://github.com/vrastogi1235/landed`. Then set the env vars from `.env.example` in the host dashboard. Set `SITE_URL` to your live address.
