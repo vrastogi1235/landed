@@ -1,0 +1,75 @@
+# Landed
+
+A shopping assistant that finds the cheapest trustworthy offer for a product across countries, priced as it lands at your door. You give it a name, a link or a photo. It lines up offers, adds shipping, import duty, tax and currency conversion, scores each seller on a visible checklist, and shows the reasons.
+
+It earns two ways: paid plans (Stripe, test mode) and affiliate links built from your own IDs.
+
+**Zero runtime dependencies.** Node 20+, static front end, one serverless function.
+
+## Run it
+
+```
+npm test        # 13 tests: landed cost, trust, affiliate links, ranking, plans, tokens
+npm start       # http://localhost:3000, demo mode, no keys needed
+```
+
+## What is real and what is demo
+
+| Part | Status |
+|---|---|
+| Landed-cost math, trust checklist, ranking, affiliate builder, link parsing | Real logic, tested |
+| FX rates | Real: ECB reference rates via frankfurter.dev, dated on every result. Falls back to labelled sample rates if the call fails |
+| Duty and tax rates | **Rough defaults**, shown as estimates. Edit `REGIONS` in `lib/landed.js` for your categories |
+| Offer data, default (`SOURCE_MODE=demo`) | **Fictional.** Made-up products and sellers, labelled DEMO everywhere. Never real prices |
+| Offer data, `SOURCE_MODE=feed` | Real if your feed is real. Point `OFFERS_FEED_URL` at a JSON array of offers (shape in `lib/sources.js`) |
+| "Enter your own offers" form | Real: you type real prices, it does the rest |
+| Amazon PA-API, Flipkart affiliate API, Google Shopping adapters | **Not built.** They sit behind the same interface and report "not implemented" |
+| Product link input | Reads the name from the URL text only. Never fetches the retailer page |
+| Photo input | Needs `ANTHROPIC_API_KEY` and a paid plan. Without a key it asks for a name or link. The guess is shown for you to confirm |
+| Payments | Stripe Checkout in **test mode only**. A key that does not start with `sk_test_` is refused |
+
+Nothing here scrapes retailers. Live prices have to come from an official API, a licensed feed, or you.
+
+## How "legit" is defined
+
+Six checks, each shown per offer with its reason: seller type (30), return policy (20), warranty valid in your country (20), marketplace buyer protection (15), seller rating as supplied by the source (10), https (5). Unknown stays unknown and is not scored as good. Under half the checklist known gives "unverified". Gray-market sellers and non-https pages are held at any price. Only "trusted" offers can win. If none pass, nothing is recommended.
+
+It cannot verify that a seller is honest, an item is genuine, a warranty will be honoured, or what customs will charge. The site says so.
+
+## Affiliate links
+
+`lib/affiliate.js` builds the link from your env vars and returns the disclosure text to show next to it.
+
+1. Join and get approved for each programme yourself: Amazon Associates (a separate tag per marketplace), Flipkart Affiliate, any network you add.
+2. Put your IDs in env: `AMAZON_TAG_IN`, `AMAZON_TAG_US`, `AMAZON_TAG_GB`, `AMAZON_TAG_DE`, `AMAZON_TAG_AE`, `FLIPKART_AFFID`, or `AFFILIATE_TEMPLATES` for other shops. No IDs live in the repo.
+3. Read each programme's rules. Examples that matter: Amazon wants its disclosure sentence near links and has its own rules on showing prices, so prices not from its API can breach them. Confirm the Flipkart `affid` parameter against your dashboard.
+
+Ranking never reads affiliate status. A test enforces that.
+
+## Payments (Stripe test mode)
+
+Plans are placeholders in `lib/plans.js` (Day pass $1.99, Pro $5.99/month). Edit them.
+
+1. Create a Stripe account, stay in test mode, copy the `sk_test_` secret key.
+2. Set `STRIPE_SECRET_KEY` and `APP_SECRET` (any long random string).
+3. Use Stripe's test card 4242 4242 4242 4242.
+
+After checkout the server confirms the session is paid and issues a signed token that expires from the session's creation time. Known limits: no webhook, so a cancelled subscription is not noticed until the token expires. The free tier has no quota enforced, because that needs a store.
+
+**To go live yourself:** complete Stripe account activation, swap in a live key (and remove the `sk_test_` guard in `assertTestKey`), add webhooks plus a database (Vercel KV, Upstash or Supabase) for subscription status and free-tier quotas, and add your refund, tax and terms pages. Razorpay would be the natural second provider for India. I did not build it.
+
+## Deploy
+
+Both targets serve `public/` and one function for `/api/*`. Set the env vars from `.env.example` in the dashboard.
+
+**Vercel:** import the repo. No framework, no build. `api/[name].js` becomes the function.
+**Netlify:** import the repo. `netlify.toml` sets the publish folder and function path (`netlify/functions/api.mjs`).
+
+## Layout
+
+```
+lib/        fx, landed, trust, affiliate, compare, linkparse, plans, sources, vision, router
+api/        Vercel entry          netlify/functions/   Netlify entry
+public/     index.html, styles.css, app.js
+server.js   local dev server      test/                node:test suite
+```
