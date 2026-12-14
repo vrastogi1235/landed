@@ -95,3 +95,9 @@ Nothing is invented or scraped. Entries come from three places: demo fixtures (f
 ## Cost of running it
 
 See [docs/PRICING-AND-COSTS.md](docs/PRICING-AND-COSTS.md) and run `node scripts/cost-model.mjs`. Short version: AI photo search is cheap, a per-search price API is what makes "unlimited" lose money, so use a fair-use cap and do not connect a paid source until free searches are metered.
+
+## Limits and cache
+
+Fresh searches (not cache hits) are metered: 5 a day signed out, 100 a day with an account, 30 photos a day, and a monthly ceiling (`MAX_FRESH_PER_MONTH`, default 2000) that pauses search before a data source can overbill you. Results are cached for 3 hours by product name, and cache hits cost nothing and do not count. Signed-out visitors are counted by a salted hash of their IP, never the raw address. Demo data is not metered.
+
+The default store is in memory, which is fine on your laptop but **not a real limit on Vercel or Netlify**, because every function instance has its own copy. For production create a free Upstash Redis database and set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. A paid data source refuses to run without it. The limits are "fair use" numbers I picked, so tune them with [docs/PRICING-AND-COSTS.md](docs/PRICING-AND-COSTS.md). Tell people "up to 100 searches a day", not "unlimited".

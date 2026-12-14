@@ -52,8 +52,8 @@ Rule of thumb from the model: you need about 1 paying user for every 60 to 120 f
 ## What I would do
 
 1. **Replace "unlimited" with a fair-use cap**, for example "up to 100 searches a day". It reads like unlimited to normal people and limits heavy users and scripts.
-2. **Cache by product and country** for a few hours. The model assumes 50% hits, and caching is the biggest lever. It needs a small store (Upstash Redis, Vercel KV). Not built yet.
-3. **Rate-limit and meter free searches** by account and IP. Same store. The free tier is not metered today. That is the gap that could cost real money once a paid source is connected, so do not connect one until it exists.
+2. **Cache by product and country** for a few hours. The model assumes 50% hits, and caching is the biggest lever. Built: 3-hour cache keyed by product name. It needs a shared store (Upstash Redis) to work across serverless instances.
+3. **Rate-limit and meter free searches** by account and IP. Built: 5 a day signed out, 100 a day with an account, 30 photos a day, and a monthly ceiling. Without Upstash the counters are per instance and unreliable, so a paid source refuses to run until Upstash is set. Not yet built: per-IP limits are easy to dodge with many IPs, so keep the monthly ceiling as the real backstop.
 4. **Pick a source with a hard cost ceiling**: a fixed monthly plan, plus a cap in your own code. Start in feed mode at $0.
 5. **Set a spend limit at Anthropic** if your organization offers one, or keep a small prepaid balance, so a bug or an attack cannot run up a bill.
 6. **Price the plan to the cap**, not the other way round. At $0.015 a fresh search and 50% cache hits, 100 searches a day (3,000 a month) is about $22 of data at the cap. A $5.99 price cannot carry that. Price higher, lower the cap to about 150 a month, or use a flat-cost source.
