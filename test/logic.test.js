@@ -131,3 +131,39 @@ test('google sign-in checks audience and verified email', async () => {
   await assert.rejects(signIn({ credential: 'x' }, env, ok({ aud: 'other', email: 'a@b.com', email_verified: 'true' })), /verified/);
   await assert.rejects(signIn({ credential: 'x' }, env, ok({ aud: 'cid', email: 'a@b.com', email_verified: 'false' })), /verified/);
 });
+
+import { applySavings } from '../lib/savings.js';
+const inr = { ...good, url: 'https://www.amazon.in/dp/B0ABCDEFGH', country: 'IN', currency: 'INR', price: 1000, shipping: 0 };
+const NOW = Date.parse('2026-12-15');
+const cp = { host: 'amazon.in', kind: 'coupon', code: 'X10', percent: 10, maxDiscount: 60, source: 'feed', verifiedAt: '2026-12-10' };
+
+test('savings: percent coupon is capped, gift card stacks on the remainder, caveats say unverified', () => {
+  const r = applySavings(inr, 'IN', R, [cp, { host: 'amazon.in', kind: 'giftcard', percent: 5, country: 'IN', source: 'feed' }], { now: NOW });
+  assert.deepEqual(r.applied.map((a) => [a.kind, a.amount]), [['coupon', 60], ['giftcard', 47]]);
+  assert.equal(r.landed.total, 893); assert.match(r.caveats.join(' '), /Not verified/); assert.match(r.caveats.join(' '), /country/);
+});
+
+test('savings: expired, below min spend, wrong shop, and cross-country gift cards are ignored', () => {
+  assert.equal(applySavings(inr, 'IN', R, [{ ...cp, expires: '2026-12-01' }], { now: NOW }), null);
+  assert.equal(applySavings(inr, 'IN', R, [{ ...cp, minSpend: 5000 }], { now: NOW }), null);
+  assert.equal(applySavings(inr, 'IN', R, [{ ...cp, host: 'flipkart.com' }], { now: NOW }), null);
+  assert.equal(applySavings(inr, 'IN', R, [{ host: 'amazon.in', kind: 'giftcard', percent: 5, country: 'US' }], { now: NOW }), null);
+  assert.equal(applySavings(inr, 'IN', R, [{ host: 'amazon.in', kind: 'coupon', flat: 50, currency: 'USD' }], { now: NOW }), null);
+});
+
+test('savings: on an import, duty and tax shrink with the price, and stale entries are flagged', () => {
+  const imp = { ...good, url: 'https://www.amazon.com/dp/B0ABCDEFGH', price: 100, shipping: 0 }; // US offer into IN, R: 1 USD = 100 INR
+  const r = applySavings(imp, 'IN', R, [{ host: 'amazon.com', kind: 'coupon', percent: 10, source: 'feed', verifiedAt: '2026-11-01' }], { now: NOW });
+  assert.equal(r.landed.total, 12744); // 9000 + 20% duty (1800) + 18% tax on 10800 (1944)
+  assert.equal(r.applied[0].stale, true); assert.equal(r.applied[0].noExpiry, true);
+});
+
+test('coupons never change the ranking, only report where they would', () => {
+  const a = { ...inr, id: 'a', price: 1000 }, b = { ...inr, id: 'b', price: 1020, url: 'https://www.flipkart.com/x/p/itm1' };
+  const none = compareOffers([a, b], 'IN', R);
+  const withS = compareOffers([a, b], 'IN', R, { savings: [{ host: 'flipkart.com', kind: 'coupon', percent: 10, source: 'feed' }] });
+  assert.equal(none.winner.offer.id, 'a'); assert.equal(withS.winner.offer.id, 'a');
+  assert.equal(withS.bestWithSavings.offer.id, 'b'); assert.equal(none.bestWithSavings, null);
+  assert.equal(compareOffers([a, b], 'IN', R, { savings: [{ host: 'flipkart.com', kind: 'coupon', percent: 10, source: 'feed' }] }).winner.offer.id, 'a');
+  assert.equal(limitForAnon(withS).bestWithSavings, null);
+});

@@ -60,7 +60,7 @@
 <section id="results" class="results" hidden aria-live="polite"></section>
 
 <section class="trio r">
-  <div><b>01</b><h3>Landed, not listed</h3><p>Price, shipping, import duty, tax and your card's forex fee, converted at one dated rate. Estimates are labelled as estimates.</p></div>
+  <div><b>01</b><h3>Landed, then coupons</h3><p>Price, shipping, import duty, tax and your card's forex fee at one dated rate. Then we show coupons and discounted gift cards that apply, as a separate line, because codes can fail.</p></div>
   <div><b>02</b><h3>Trust you can inspect</h3><p>Six visible checks per seller. If we do not know something it says unknown. It never gets quietly scored as fine.</p></div>
   <div><b>03</b><h3>Nobody pays to rank higher</h3><p>Some links earn us a commission. The order of results ignores that completely, and a test in the repo checks it.</p></div>
 </section>
@@ -79,6 +79,9 @@
       <label>Return days<input name="returnDays" type="number" min="0" placeholder="blank if unknown"></label>
       <label>Warranty valid in my country?<select name="warrantyValidInDest"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
       <label>Buyer protection?<select name="buyerProtection"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      <label>Coupon code you found<input name="couponCode" placeholder="optional"></label>
+      <label>Coupon % off<input name="couponPercent" type="number" min="0" max="90" placeholder="optional"></label>
+      <label>Coupon max discount<input name="couponMax" type="number" min="0" placeholder="optional"></label>
       <label class="check"><input type="checkbox" name="dutiesIncluded"> Seller says duties and taxes are prepaid</label>
       <div class="own-actions"><button class="go sm ghosty" type="submit">Add offer</button><button class="go sm" id="ownRun" type="button">Compare my offers</button><span id="ownCount" class="hint">0 offers added</span></div>
     </form>

@@ -85,3 +85,13 @@ api/        Vercel entry          netlify/functions/   Netlify entry
 public/     index.html, styles.css, app.js
 server.js   local dev server      test/                node:test suite
 ```
+
+## Coupons and gift cards
+
+Landed shows coupons and discounted gift cards as a **separate "possible savings" line**, never inside the ranking, because codes expire and fail. Duty and tax are recomputed on the lower price. If a coupon would change which offer is cheapest, the page says so.
+
+Nothing is invented or scraped. Entries come from three places: demo fixtures (fictional, labelled), the "coupon" fields on offers you enter yourself, and your own JSON export via `COUPONS_FEED_URL` (for example from an affiliate network you have joined). Each entry carries its source and last-checked date, stale entries (over 14 days) are flagged, expired ones are dropped, gift cards only apply in the country they are sold for, and every result says "not verified, try at checkout".
+
+## Cost of running it
+
+See [docs/PRICING-AND-COSTS.md](docs/PRICING-AND-COSTS.md) and run `node scripts/cost-model.mjs`. Short version: AI photo search is cheap, a per-search price API is what makes "unlimited" lose money, so use a fair-use cap and do not connect a paid source until free searches are metered.
