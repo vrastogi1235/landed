@@ -323,15 +323,22 @@ $('#affForm').addEventListener('submit', async (e) => {
   catch (x) { out.textContent = x.message; }
 });
 async function loadReferral() {
-  if (!user?.verified || !status?.referral?.enabled) { $('#refStats').textContent = status?.referral?.enabled ? 'Sign in with Google to get your link.' : 'Referral rewards switch on once verified sign-in is set up.'; return; }
+  const link = $('#inviteLink');
+  if (!status?.referral?.enabled) { link.value = ''; $('#refStats').textContent = 'Referral links are not switched on yet.'; return; }
+  if (!user?.verified) { link.value = ''; $('#refStats').textContent = user ? 'Confirm your email to get your link.' : 'Sign in to get your personal link.'; return; }
   try {
     const r = await api('referral', null, 'GET');
-    $('#inviteLink').value = r.link;
-    $('#refStats').textContent = `${r.joins} joined, ${r.orders} bought, credit tracked: $${(r.creditCents / 100).toFixed(2)}. ${r.payout}`;
+    link.value = r.link;
+    const part = [r.joins != null && `${r.joins} joined`, r.orders != null && `${r.orders} bought`, r.creditCents != null && `credit tracked: $${(r.creditCents / 100).toFixed(2)}`].filter(Boolean);
+    $('#refStats').textContent = (part.length ? part.join(', ') + '. ' : 'Totals appear here after your first referred purchase. ') + r.payout;
+    if (user.sb && localStorage.getItem('landed_refsaved') !== r.code) { // lets the owner match a code to an account when paying out
+      const tok = await freshToken();
+      sbCall('/user', { method: 'PUT', headers: { authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: { referral_code: r.code } }) }).then((x) => { if (x.ok) localStorage.setItem('landed_refsaved', r.code); }).catch(() => {});
+    }
   } catch (e) { $('#refStats').textContent = e.message; }
 }
 $('#inviteBtn').addEventListener('click', async () => {
-  const link = $('#inviteLink').value; if (!link) return openAuth();
+  const link = $('#inviteLink').value; if (!link) return user ? loadReferral() : openAuth();
   const text = 'Landed finds the real price of a product across countries, with shipping, duty and a trust check. Try it:';
   try { if (navigator.share) return await navigator.share({ title: 'Landed', text, url: link }); } catch { return; }
   await navigator.clipboard.writeText(`${text} ${link}`); $('#inviteBtn').textContent = 'Copied';

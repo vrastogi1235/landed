@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryStore } from '../lib/store.js';
-import { refCode, ensureCode, recordJoin, recordOrder, referralStats, percentFor, REF_RE } from '../lib/referral.js';
+import { refCode, ensureCode, recordJoin, recordOrder, referralStats, percentFor, REF_RE, ledgerFromSessions, stripeLedger } from '../lib/referral.js';
 import { cleanEvent, record, report, deviceFromUA, sourceOf, adminOk } from '../lib/analytics.js';
 import { route } from '../lib/router.js';
 import { signToken } from '../lib/plans.js';
@@ -36,10 +36,30 @@ test('referral: code is stable and well formed; credit only after a paid order; 
   assert.equal(percentFor({}), 20); assert.equal(percentFor({ REFERRAL_PERCENT: '90' }), 50);
 });
 
-test('referral API is closed to unverified accounts and when no shared store exists', async () => {
-  const env = { APP_SECRET: 'r-secret-r-secret-r' };
+test('referral link works with no database: unverified accounts are refused, verified ones get the same link every time', async () => {
+  const env = { APP_SECRET: 'r-secret-r-secret-r', SITE_URL: 'https://example.test' };
   const tok = (real) => signToken({ kind: 'acct', email: 'a@x.co', real, exp: Date.now() + 1e9 }, env.APP_SECRET);
-  for (const real of [false, true]) assert.equal((await route(new Request('http://x/api/referral', { headers: { authorization: 'Bearer ' + tok(real) } }), env)).status, 403);
+  const get = (real) => route(new Request('http://x/api/referral', { headers: { authorization: 'Bearer ' + tok(real) } }), env);
+  assert.equal((await get(false)).status, 403);
+  const a = await (await get(true)).json(), b = await (await get(true)).json();
+  assert.match(a.code, REF_RE); assert.equal(a.code, b.code); assert.equal(a.code, refCode('a@x.co', env.APP_SECRET));
+  assert.equal(a.link, `https://example.test/?ref=${a.code}`); assert.deepEqual([a.orders, a.creditCents, a.joins], [null, null, null]);
+  assert.equal((await route(new Request('http://x/api/status'), env)).status, 200);
+  const st = await (await route(new Request('http://x/api/status'), { ...env, SUPABASE_URL: 'https://p.supabase.co', SUPABASE_ANON_KEY: 'k' })).json();
+  assert.equal(st.referral.enabled, true);
+});
+
+test('Stripe as the ledger: paid, verified, first order per buyer only, matching code, percent of the amount', async () => {
+  const mk = (id, created, ref, buyer, extra = {}) => ({ id, created, payment_status: 'paid', amount_total: 499, metadata: { ref, buyer, real: '1' }, ...extra });
+  const sessions = [mk('1', 1, 'AAAAAAAA', 'b1'), mk('2', 2, 'AAAAAAAA', 'b1'), mk('3', 3, 'AAAAAAAA', 'b2'),
+    mk('4', 4, 'AAAAAAAA', 'b3', { payment_status: 'unpaid' }), mk('5', 5, 'BBBBBBBB', 'b4'), mk('6', 6, 'AAAAAAAA', 'b5', { metadata: { ref: 'AAAAAAAA', buyer: 'b5', real: '0' } })];
+  assert.deepEqual(ledgerFromSessions(sessions, 'AAAAAAAA', 20), { orders: 2, creditCents: 200 }); // b1 once, b2; unpaid and unverified excluded
+  let calls = 0;
+  const f = async (url) => { calls++; return { ok: true, json: async () => ({ data: sessions, has_more: false }) }; };
+  assert.deepEqual(await stripeLedger({ STRIPE_SECRET_KEY: 'sk_test_x' }, 'AAAAAAAA', 20, f, 1000), { orders: 2, creditCents: 200 });
+  await stripeLedger({ STRIPE_SECRET_KEY: 'sk_test_x' }, 'AAAAAAAA', 20, f, 2000); assert.equal(calls, 1); // cached for a minute
+  assert.equal(await stripeLedger({}, 'AAAAAAAA', 20, f), null);
+  assert.equal(await stripeLedger({ STRIPE_SECRET_KEY: 'sk_test_x' }, 'ZZZZZZZZ', 20, async () => { throw new Error('down'); }, 99999999), null);
 });
 
 test('analytics: device, source and buckets come from allow-lists; junk is dropped; nothing personal is stored', async () => {
