@@ -18,7 +18,8 @@ test('sneaker sizes: parsed with their system, and only the asked size is ranked
   assert.equal(matchListing(p, 'Converse Chuck 70 Low Isabel Marant Vanilla White, UK 8').group, 'exact');
   assert.equal(matchListing(p, 'Converse Chuck 70 Low Isabel Marant Vanilla White, UK 10.5').group, 'variant');
   assert.equal(matchListing(p, 'Converse Chuck 70 Low Isabel Marant Vanilla White, US 8').group, 'variant'); // a US 8 is not a UK 8
-  assert.equal(matchListing(p, 'Converse Chuck 70 Low Isabel Marant Vanilla White').label, 'size not stated');
+  const silent = matchListing(p, 'Converse Chuck 70 Low Isabel Marant Vanilla White'); // most shops list the model once and let you pick the size on the page
+  assert.deepEqual([silent.group, silent.sizeUnconfirmed], ['exact', true]);
 });
 
 test('no size given: sizes found with their cheapest price, and duplicates collapse', () => {
