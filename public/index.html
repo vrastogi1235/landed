@@ -5,16 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Landed: the real price of anything, anywhere</title>
 <meta name="description" content="Paste a link or a product name. Landed compares offers across countries at the price that actually reaches your door, and tells you which seller you can trust.">
-<meta name="theme-color" content="#0b0a08">
+<meta name="theme-color" content="#FFD92E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="grain" aria-hidden="true"></div>
 <header class="top">
-  <a class="mark" href="#top" aria-label="Landed home">Landed<i>.</i></a>
-  <nav><a href="#works">How it works</a><a href="#pricing">Plans</a><a href="#earn">Earn</a></nav>
+  <a class="mark" href="#top" aria-label="Landed home">landed<i></i></a>
+  <nav><a href="#works">How it works</a><a href="#numbers">The math</a><a href="#pricing">Plans</a><a href="#earn">Earn</a></nav>
   <span id="mode" class="pill" role="status">checking</span>
   <button id="authBtn" class="ghost" type="button">Sign in</button>
 </header>
@@ -22,16 +21,15 @@
 <main id="top">
 <section class="hero">
   <div class="hero-copy">
-    <p class="kicker r">Cross-border price intelligence</p>
-    <h1 class="r">The real price of anything, <em>anywhere.</em></h1>
-    <p class="lede r">Find the product you want at the lowest legitimate price, wherever it is sold in the world. Landed compares what it really costs to get it to your door, including shipping, import duty, tax and currency, across brand sites, factory outlets and authorised retailers, and shows you who is safe to buy from.</p>
-
+    <p class="kicker r">Cross-border price check</p>
+    <h1 class="r">The real price of anything, <span class="hl">anywhere.</span></h1>
+    <p class="lede r">Find what you want at the lowest legitimate price, wherever in the world it is sold. Landed adds up what it really costs to reach your door, shipping, import duty, tax and currency included, and shows you which seller you can trust.</p>
     <p id="ratingBadge" class="rating r" hidden></p>
 
     <form id="slip" class="finder r" autocomplete="off">
       <div class="finder-bar">
         <input id="q" placeholder="Paste a product link or type a name" maxlength="400" aria-label="Product link or name" required>
-        <label class="photo" title="Search by photo"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
+        <label class="photo" title="Search by photo"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
         <button class="go" id="go" type="submit">Find it</button>
       </div>
       <div class="finder-opts">
@@ -50,32 +48,73 @@
     </form>
   </div>
 
-  <svg class="route r" viewBox="0 0 560 420" aria-hidden="true">
-    <defs><radialGradient id="glow"><stop offset="0" stop-color="#d9b877" stop-opacity=".55"/><stop offset="1" stop-color="#d9b877" stop-opacity="0"/></radialGradient></defs>
-    <g class="dots"></g>
-    <path class="arc a1" d="M70 150 Q250 -10 450 250"/><path class="arc a2" d="M240 90 Q360 70 450 250"/><path class="arc a3" d="M300 120 Q400 110 450 250"/><path class="arc a4 win" d="M390 330 Q440 300 450 250"/>
-    <circle cx="450" cy="250" r="46" fill="url(#glow)"/><circle class="pulse" cx="450" cy="250" r="9"/>
-    <g class="nodes"><circle cx="70" cy="150" r="5"/><circle cx="240" cy="90" r="5"/><circle cx="300" cy="120" r="5"/><circle cx="390" cy="330" r="5"/></g>
-    <g class="lbl"><text x="52" y="176">US</text><text x="228" y="76">GB</text><text x="296" y="146">DE</text><text x="378" y="356">AE</text><text x="466" y="226">YOU</text></g>
-  </svg>
+  <div class="mascot r" aria-hidden="true">
+    <svg viewBox="0 0 420 460" role="img">
+      <g class="route-line"><path d="M20 400 C 90 330, 40 250, 120 210" /></g>
+      <g class="flag f1"><path d="M30 392 v-62" /><path d="M30 330 h38 l-10 12 10 12 h-38z" /></g>
+      <ellipse class="shadow" cx="210" cy="428" rx="98" ry="14" />
+      <g class="box">
+        <g class="legs"><path d="M165 380 v36 h-22" /><path d="M255 380 v36 h22" /></g>
+        <g class="arm-l"><path d="M112 262 C 70 272, 62 308, 84 326" /></g>
+        <g class="arm-r"><path d="M308 262 C 350 232, 372 210, 372 178" /><circle cx="372" cy="170" r="12" /></g>
+        <rect class="body" x="112" y="190" width="196" height="196" rx="20" />
+        <path class="tape" d="M210 190 v64 M174 190 v28 M246 190 v28" />
+        <g class="face"><circle class="eye" cx="172" cy="300" r="12" /><circle class="eye e2" cx="248" cy="300" r="12" /><path class="smile" d="M180 338 q30 26 60 0" /><path class="blush" d="M142 324 h20 M258 324 h20" /></g>
+      </g>
+      <g class="bubble"><path d="M250 26 h128 a22 22 0 0 1 22 22 v22 a22 22 0 0 1 -22 22 h-60 l-26 24 v-24 h-42 a22 22 0 0 1 -22 -22 v-22 a22 22 0 0 1 22 -22z" /><text x="312" y="68">Landed!</text></g>
+    </svg>
+  </div>
 </section>
+
+<div class="band" aria-hidden="true"><div class="band-track"><span>Brand sites</span><i>✦</i><span>Factory outlets</span><i>✦</i><span>Authorised retailers</span><i>✦</i><span>Marketplaces</span><i>✦</i><span>Shipping</span><i>✦</i><span>Import duty</span><i>✦</i><span>Tax</span><i>✦</i><span>Exchange rate</span><i>✦</i><span>Trust checklist</span><i>✦</i><span>Brand sites</span><i>✦</i><span>Factory outlets</span><i>✦</i><span>Authorised retailers</span><i>✦</i><span>Marketplaces</span><i>✦</i><span>Shipping</span><i>✦</i><span>Import duty</span><i>✦</i><span>Tax</span><i>✦</i><span>Exchange rate</span><i>✦</i><span>Trust checklist</span><i>✦</i></div></div>
 
 <section id="results" class="results" hidden aria-live="polite"></section>
 
+<section class="story">
+  <p class="big" data-words>A low price on one site can cost more by the time it reaches you. Shipping, import duty, tax and your bank's fees all land on top. Landed adds them up first, so the cheapest offer is the one that really costs you least.</p>
+</section>
+
+<section id="numbers" class="numbers r">
+  <p class="kicker dark">Play with the numbers</p>
+  <h2>Cheap is not cheap until it lands.</h2>
+  <div class="calc">
+    <div class="calc-inputs">
+      <div class="step"><b>Step 1</b><h3>Pick the sticker price</h3>
+        <label>Item price <output id="cPriceO">100</output><input id="cPrice" type="range" min="10" max="1000" step="5" value="100"></label></div>
+      <div class="step"><b>Step 2</b><h3>Add what the journey costs</h3>
+        <label>Shipping <output id="cShipO">15</output><input id="cShip" type="range" min="0" max="150" step="1" value="15"></label>
+        <label>Import duty <output id="cDutyO">20%</output><input id="cDuty" type="range" min="0" max="40" step="1" value="20"></label>
+        <label>Tax on top <output id="cTaxO">18%</output><input id="cTax" type="range" min="0" max="30" step="1" value="18"></label></div>
+    </div>
+    <div class="calc-out" aria-live="polite">
+      <b class="kicker dark">Step 3: the real number</b>
+      <dl>
+        <div><dt>Item</dt><dd id="oItem">100.00</dd></div>
+        <div><dt>Shipping</dt><dd id="oShip">15.00</dd></div>
+        <div><dt>Import duty</dt><dd id="oDuty">23.00</dd></div>
+        <div><dt>Tax</dt><dd id="oTax">24.84</dd></div>
+      </dl>
+      <div class="calc-total"><span>You actually pay</span><strong id="oTotal">162.84</strong></div>
+      <p id="oMore" class="calc-more">That is 62.8% more than the sticker price.</p>
+      <p class="fine">Sample numbers that you control, to show how the maths works. Real duty and tax depend on the product and the country, so Landed always labels its own as estimates.</p>
+    </div>
+  </div>
+</section>
+
 <section id="works" class="works r">
   <h2>From "I want this" to the cheapest safe way to get it</h2>
-  <div class="steps">
-    <div><b>1</b><h3>Tell us what you want</h3><p>Paste a product link, type its name, or snap a photo. Pick the country you want it delivered to.</p></div>
-    <div><b>2</b><h3>We compare the full cost</h3><p>Price, shipping, import duty, tax and your card's forex fee, at one dated exchange rate. Estimates are labelled as estimates. Coupons and discounted gift cards are shown separately because codes can fail.</p></div>
-    <div><b>3</b><h3>You see who to trust, and why</h3><p>Each seller gets a visible checklist. Then you decide and buy on the seller's own site. Nobody pays to rank higher.</p></div>
+  <div class="cards3">
+    <article class="card c-sun"><b>1</b><h3>Tell us what you want</h3><p>Paste a product link, type its name, or snap a photo. Pick the country you want it delivered to.</p></article>
+    <article class="card c-cream"><b>2</b><h3>We compare the full cost</h3><p>Price, shipping, import duty, tax and your card's forex fee, at one dated exchange rate. Estimates are labelled. Coupons and discounted gift cards are shown separately because codes can fail.</p></article>
+    <article class="card c-ink"><b>3</b><h3>You see who to trust, and why</h3><p>Every seller gets a visible checklist. Then you decide and buy on the seller's own site. Nobody pays to rank higher.</p></article>
   </div>
   <h3 class="where">The kinds of seller we compare</h3>
   <ul class="tiers">
-    <li><b>Original brand sites</b><span>Highest trust: the maker sells it.</span></li>
-    <li><b>Brand factory outlets</b><span>Often cheaper. Checked for returns and warranty.</span></li>
-    <li><b>Authorised retailers</b><span>Licensed to sell the brand.</span></li>
-    <li><b>Marketplace sellers</b><span>Checked for buyer protection and ratings.</span></li>
-    <li><b>Gray-market resellers</b><span>Held back at any price.</span></li>
+    <li class="t1"><b>Original brand sites</b><span>Highest trust: the maker sells it.</span></li>
+    <li class="t2"><b>Brand factory outlets</b><span>Often cheaper. Checked for returns and warranty.</span></li>
+    <li class="t3"><b>Authorised retailers</b><span>Licensed to sell the brand.</span></li>
+    <li class="t4"><b>Marketplace sellers</b><span>Checked for buyer protection and ratings.</span></li>
+    <li class="t5"><b>Gray-market resellers</b><span>Held back at any price.</span></li>
   </ul>
   <p class="mute">Live price feeds from these sellers are being connected. Until then you can enter offers you found and get the full check on real data. We find and compare. We do not ship, sell or handle your order.</p>
 </section>
@@ -104,15 +143,20 @@
 </section>
 
 <section id="how" class="how r">
+  <p class="kicker">The trust checklist</p>
   <h2>What "legit" means here</h2>
   <div class="cols">
     <ul class="crit">
-      <li><b>30</b> Seller type</li><li><b>20</b> Return policy</li><li><b>20</b> Warranty valid in your country</li>
-      <li><b>15</b> Marketplace buyer protection</li><li><b>10</b> Seller rating, as the source supplied it</li><li><b>5</b> Secure page</li>
+      <li style="--w:100%"><b>30</b><span>Seller type</span><i></i></li>
+      <li style="--w:66%"><b>20</b><span>Return policy</span><i></i></li>
+      <li style="--w:66%"><b>20</b><span>Warranty valid in your country</span><i></i></li>
+      <li style="--w:50%"><b>15</b><span>Marketplace buyer protection</span><i></i></li>
+      <li style="--w:33%"><b>10</b><span>Seller rating, as the source supplied it</span><i></i></li>
+      <li style="--w:17%"><b>5</b><span>Secure page</span><i></i></li>
     </ul>
     <div>
       <p>Under half the checklist known means <b>unverified</b>. Gray-market sellers and non-https pages are held at any price. Only trusted offers can win, and if none pass we recommend nothing.</p>
-      <p class="mute">What we cannot verify: that a seller is honest, that an item is genuine, that a warranty will be honoured, or what customs will really charge. A trusted tag means the checklist passed on the facts we had. It is not a guarantee.</p>
+      <p class="soft">What we cannot verify: that a seller is honest, that an item is genuine, that a warranty will be honoured, or what customs will really charge. A trusted tag means the checklist passed on the facts we had. It is not a guarantee.</p>
     </div>
   </div>
 </section>
@@ -120,7 +164,7 @@
 <section id="earn" class="invite r">
   <h2>Share Landed, earn when friends buy</h2>
   <p class="lede sm">Get a personal link. When someone joins through it and then buys a pass, you earn a credit of <b id="refPct">20</b>% of their first order. Joining alone earns nothing. Credits are tracked on the site and paid out manually. <a href="/terms.html#7">Read the rules</a>.</p>
-  <div id="refBox" class="invite-row"><input id="inviteLink" readonly aria-label="Your referral link" placeholder="Sign in with Google to get your link"><button class="go sm" id="inviteBtn" type="button">Copy link</button></div>
+  <div id="refBox" class="invite-row"><input id="inviteLink" readonly aria-label="Your referral link" placeholder="Sign in to get your link"><button class="go sm" id="inviteBtn" type="button">Copy link</button></div>
   <p id="refStats" class="hint"></p>
 </section>
 
@@ -145,7 +189,13 @@
   <p>Every result names where its prices came from. Offers you type in yourself are marked <b>YOURS</b>. We never invent prices, sellers, ratings or reviews, and the star rating at the top appears only when real signed-in users have rated the site.</p>
 </section>
 </main>
-<footer class="foot"><p>Landed only compares offers. We are not the seller and we do not handle orders, deliveries, returns or disputes. Buying is your decision and your responsibility. Duty and tax are estimates.</p><p id="prefs" hidden><label><input type="checkbox" id="mkt"> Email me deals and updates (you can change this any time)</label></p><p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#" id="analyticsToggle">Analytics: on</a> · Payments run in Stripe test mode.</p></footer>
+
+<footer class="foot">
+  <div class="foot-big">landed<i></i></div>
+  <p>Landed only compares offers. We are not the seller and we do not handle orders, deliveries, returns or disputes. Buying is your decision and your responsibility. Duty and tax are estimates.</p>
+  <p id="prefs" hidden><label><input type="checkbox" id="mkt"> Email me deals and updates (you can change this any time)</label></p>
+  <p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#" id="analyticsToggle">Analytics: on</a></p>
+</footer>
 
 <dialog id="authDlg">
   <form method="dialog"><button class="x" aria-label="Close">×</button></form>
@@ -154,7 +204,7 @@
   <div id="sbBox" hidden>
     <div id="sbProviders" class="providers"></div>
     <form id="sbForm">
-      <label class="mute" for="sbEmail">Or use your email. We send a one-time sign-in link, so there is no password to remember or lose.</label>
+      <label class="mute" for="sbEmail">Use your email. We send a one-time sign-in link, so there is no password to remember or lose.</label>
       <input id="sbEmail" type="email" required placeholder="you@example.com" autocomplete="email">
       <label class="optin"><input type="checkbox" id="sbOptin"> Also email me occasional deals and updates. I can unsubscribe any time.</label>
       <button class="go sm" type="submit">Email me a link</button>
@@ -169,5 +219,6 @@
   <p id="authErr" class="err" hidden></p>
 </dialog>
 <script src="app.js" type="module"></script>
+<script src="motion.js" type="module"></script>
 </body>
 </html>

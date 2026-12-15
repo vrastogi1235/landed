@@ -94,7 +94,7 @@ async function loadProviders() {
   const box = $('#sbProviders'); if (box.dataset.done) return; box.dataset.done = 1;
   try {
     const ext = (await (await sbCall('/settings')).json()).external || {};
-    const names = { google: 'Google', github: 'GitHub', apple: 'Apple' };
+    const names = { google: 'Google', github: 'GitHub' };
     for (const p of Object.keys(names).filter((k) => ext[k])) {
       const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'go sm ghosty', textContent: 'Continue with ' + names[p] });
       btn.addEventListener('click', () => { location.href = `${sb().url}/auth/v1/authorize?provider=${p}&redirect_to=${encodeURIComponent(location.origin + '/')}`; });
@@ -181,14 +181,14 @@ async function loadStatus() {
   if (status.rating) { const b = $('#ratingBadge'); b.textContent = `★ ${status.rating.avg} from ${status.rating.count} ratings by signed-in users`; show(b, true); }
   $('#chips').innerHTML = demo ? status.demoCatalog.map((n) => `<button type="button" data-q="${esc(n)}">${esc(n.split(' ').slice(0, 2).join(' '))}</button>`).join('') : '';
   $('#chips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { $('#q').value = b.dataset.q; $('#slip').requestSubmit(); }));
-  $('#payNote').textContent = status.payments ? 'Checkout runs in Stripe test mode, so no real money moves.' : 'Payments are in demo mode until a Stripe test key is set.';
+  $('#payNote').textContent = status.payments ? '' : 'Passes open very soon.';
   if (user && !user.sb && !status.auth.user) { user = null; store.del('landed_user'); } // older token expired or secret changed
   paintAuth(); renderPlans();
   if (hashError) { err(hashError); hashError = ''; }
 }
 
 function renderPlans() {
-  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> once</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy (test mode)</button></div>`;
+  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> once</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button></div>`;
   $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: every offer ranked, within fair-use limits</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="#top">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
   $('#plans').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.plan)));
   $('#refPct').textContent = status.referral.percent;
@@ -205,7 +205,7 @@ async function checkout(plan) {
 async function claimPaid() {
   const id = new URLSearchParams(location.search).get('paid'); if (!id) return;
   history.replaceState(null, '', location.pathname + '#pricing');
-  try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}. Test payment, no money moved.`; }
+  try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}.`; }
   catch (e) { $('#payMsg').textContent = e.message; }
 }
 
