@@ -91,3 +91,10 @@ test('no secrets are committed', () => {
   const files = ['.env.example', 'README.md', 'lib/router.js', 'public/app.js'];
   for (const f of files) assert.ok(!/(sk_(live|test)_[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{12,}|sk-ant-[A-Za-z0-9_-]{10,})/.test(readFileSync(f, 'utf8')), f);
 });
+
+test('marketing opt-in is never pre-ticked, and the privacy page explains it', () => {
+  const html = readFileSync('public/index.html', 'utf8');
+  for (const id of ['sbOptin', 'mkt']) assert.ok(!new RegExp(`id="${id}"[^>]*checked`).test(html), id);
+  assert.ok(/marketing emails \(only if you opt in\)/i.test(readFileSync('public/privacy.html', 'utf8')));
+  assert.ok(/marketing_opt_in: \$\('#sbOptin'\)\.checked/.test(readFileSync('public/app.js', 'utf8'))); // the box value, not a constant true
+});

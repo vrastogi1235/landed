@@ -135,3 +135,5 @@ dialog h3{font:400 30px var(--serif);letter-spacing:-.03em}dialog form[method=di
 .recent button{background:#f4ecda0d;border:1px solid var(--rule);color:var(--text);border-radius:99px;padding:3px 12px;font:13px var(--sans);cursor:pointer}.recent button:hover{border-color:var(--gold);color:var(--gold)}.recent .clear{border:0;background:0;color:var(--mute);text-decoration:underline}
 
 [hidden]{display:none!important}
+.optin{display:block;font-size:13.5px;color:var(--mute);line-height:1.4}.optin input{width:auto;display:inline;margin-right:8px}
+#prefs{font-size:13px}#prefs input{margin-right:6px}

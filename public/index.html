@@ -145,7 +145,7 @@
   <p>Every result names where its prices came from. Offers you type in yourself are marked <b>YOURS</b>. We never invent prices, sellers, ratings or reviews, and the star rating at the top appears only when real signed-in users have rated the site.</p>
 </section>
 </main>
-<footer class="foot"><p>Landed only compares offers. We are not the seller and we do not handle orders, deliveries, returns or disputes. Buying is your decision and your responsibility. Duty and tax are estimates.</p><p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#" id="analyticsToggle">Analytics: on</a> · Payments run in Stripe test mode.</p></footer>
+<footer class="foot"><p>Landed only compares offers. We are not the seller and we do not handle orders, deliveries, returns or disputes. Buying is your decision and your responsibility. Duty and tax are estimates.</p><p id="prefs" hidden><label><input type="checkbox" id="mkt"> Email me deals and updates (you can change this any time)</label></p><p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#" id="analyticsToggle">Analytics: on</a> · Payments run in Stripe test mode.</p></footer>
 
 <dialog id="authDlg">
   <form method="dialog"><button class="x" aria-label="Close">×</button></form>
@@ -155,7 +155,9 @@
     <div id="sbProviders" class="providers"></div>
     <form id="sbForm">
       <label class="mute" for="sbEmail">Or use your email. We send a one-time sign-in link, so there is no password to remember or lose.</label>
-      <input id="sbEmail" type="email" required placeholder="you@example.com" autocomplete="email"><button class="go sm" type="submit">Email me a link</button>
+      <input id="sbEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+      <label class="optin"><input type="checkbox" id="sbOptin"> Also email me occasional deals and updates. I can unsubscribe any time.</label>
+      <button class="go sm" type="submit">Email me a link</button>
     </form>
     <p id="sbMsg" class="hint" role="status"></p>
   </div>

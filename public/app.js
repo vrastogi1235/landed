@@ -74,7 +74,7 @@ function paintAuth() { $('#authBtn').textContent = user ? `${user.name || user.e
 async function signOut() {
   const s = store.get('landed_sb');
   if (s && sb()) await sbCall('/logout', { method: 'POST', headers: { authorization: 'Bearer ' + s.access } }).catch(() => {});
-  store.del('landed_sb'); store.del('landed_user'); user = null; paintAuth(); loadReferral(); loadHistory();
+  store.del('landed_sb'); store.del('landed_user'); user = null; paintAuth(); loadReferral(); loadHistory(); loadPrefs();
   if (lastQuery) compare(lastQuery).catch(() => {});
 }
 $('#authBtn').addEventListener('click', () => (user ? signOut() : openAuth()));
@@ -122,7 +122,7 @@ function openAuth() {
 $('#sbForm').addEventListener('submit', async (e) => {
   e.preventDefault(); const m = $('#sbMsg'); m.textContent = 'Sending';
   try {
-    const r = await sbCall('/otp?redirect_to=' + encodeURIComponent(location.origin + '/'), { method: 'POST', body: JSON.stringify({ email: $('#sbEmail').value, create_user: true }) });
+    const r = await sbCall('/otp?redirect_to=' + encodeURIComponent(location.origin + '/'), { method: 'POST', body: JSON.stringify({ email: $('#sbEmail').value, create_user: true, data: { marketing_opt_in: $('#sbOptin').checked, marketing_opt_in_at: new Date().toISOString(), marketing_source: 'signin_form' } }) });
     m.textContent = r.ok ? 'Check your inbox for the sign-in link, then open it on this device.' : ((await r.json().catch(() => ({}))).msg || 'Could not send the link. Try again in a minute.');
   } catch { m.textContent = 'Could not reach the sign-in service. Try again.'; }
 });
@@ -137,6 +137,21 @@ async function finishSignIn(body) {
   } catch (e) { $('#authErr').textContent = e.message; show($('#authErr'), true); }
 }
 $('#demoSign').addEventListener('submit', (e) => { e.preventDefault(); finishSignIn({ email: $('#demoEmail').value }); });
+
+// Email preference: the person's own choice, stored on their account with a timestamp. Unticked by default.
+async function loadPrefs() {
+  const box = $('#prefs'), tok = await freshToken();
+  if (!user?.sb || !tok || !sb()) return show(box, false);
+  try {
+    const r = await sbCall('/user', { headers: { authorization: 'Bearer ' + tok } });
+    $('#mkt').checked = !!(await r.json()).user_metadata?.marketing_opt_in; show(box, true);
+  } catch { show(box, false); }
+}
+$('#mkt').addEventListener('change', async () => {
+  const on = $('#mkt').checked, tok = await freshToken();
+  const r = await sbCall('/user', { method: 'PUT', headers: { authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: { marketing_opt_in: on, marketing_opt_in_at: new Date().toISOString(), marketing_source: 'preferences' } }) }).catch(() => null);
+  if (!r?.ok) $('#mkt').checked = !on;
+});
 
 // Saved searches for signed-in accounts.
 async function loadHistory() {
@@ -323,7 +338,7 @@ $('#inviteBtn').addEventListener('click', async () => {
 });
 
 // open a shared link straight into a result
-loadStatus().then(adoptSession).then(claimPaid).then(() => { loadReferral(); loadHistory(); }).then(() => {
+loadStatus().then(adoptSession).then(claimPaid).then(() => { loadReferral(); loadHistory(); loadPrefs(); }).then(() => {
   const p = new URLSearchParams(location.search), q = p.get('q');
   if (p.get('to') && GUESS[p.get('to')]) $('#dest').value = p.get('to');
   if (q) { $('#q').value = q; resolveInput({ type: 'name', value: q }); }
