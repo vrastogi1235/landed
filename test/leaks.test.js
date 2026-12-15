@@ -6,7 +6,7 @@ import { route } from '../lib/router.js';
 import { redact, safeLog, registerSecrets } from '../lib/redact.js';
 import { signToken } from '../lib/plans.js';
 
-const SECRETS = { STRIPE_SECRET_KEY: 'sk_test_FAKEFAKEFAKE1234567890', APP_SECRET: 'appsecret-appsecret-XYZ-123456', SERPAPI_KEY: 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
+const SECRETS = { STRIPE_SECRET_KEY: 'sk_test_FAKEFAKEFAKE1234567890', APP_SECRET: 'appsecret-appsecret-XYZ-123456', SERPAPI_KEY: 'a1b2c3d4e5f60718-293a4b5c6d7e8f90a1b2c3d4e5f60718-293a4b5c6d7e8f90',
   ANTHROPIC_API_KEY: 'sk-ant-FAKEFAKEFAKE12345', ADMIN_TOKEN: 'admin-token-FAKE-123456789012', GOOGLE_CLIENT_ID: 'public-client-id.apps.googleusercontent.com' };
 const ENV = { ...SECRETS, SOURCE_MODE: 'live', LIVE_ALLOW_MEMORY: '1', SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_PUBLICKEY1234567890' };
 const PRIVATE = Object.entries(SECRETS).filter(([k]) => k !== 'GOOGLE_CLIENT_ID').map(([, v]) => v);
