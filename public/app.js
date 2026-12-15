@@ -64,9 +64,10 @@ $('#demoSign').addEventListener('submit', (e) => { e.preventDefault(); finishSig
 // ---------- status, plans, payments ----------
 async function loadStatus() {
   status = await api('status', null, 'GET');
-  const demo = status.mode === 'demo', m = $('#mode');
-  m.textContent = demo ? 'Demo data' : 'Live'; m.className = 'pill ' + (demo ? '' : 'live');
-  $('#demoHint').textContent = demo ? 'Demo mode: only fictional sample products exist. Real prices need a data source (see the README).' : '';
+  const demo = status.mode === 'demo', none = status.mode === 'none', m = $('#mode');
+  m.textContent = demo ? 'Demo data' : none ? 'Beta' : 'Live'; m.className = 'pill ' + (demo || none ? '' : 'live');
+  $('#demoHint').textContent = demo ? 'Demo mode: only fictional sample products exist.' : none ? 'Retailer price feeds are being connected. Until then, add the offers you found below and Landed works out the landed cost, duty, tax and trust for you.' : '';
+  if (status.rating) { const b = $('#ratingBadge'); b.textContent = `★ ${status.rating.avg} from ${status.rating.count} ratings by signed-in users`; show(b, true); }
   $('#chips').innerHTML = demo ? status.demoCatalog.map((n) => `<button type="button" data-q="${esc(n)}">${esc(n.split(' ').slice(0, 2).join(' '))}</button>`).join('') : '';
   $('#chips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { $('#q').value = b.dataset.q; $('#slip').requestSubmit(); }));
   $('#payNote').textContent = status.payments ? 'Checkout runs in Stripe test mode, so no real money moves.' : 'Payments are in demo mode until a Stripe test key is set.';
@@ -146,6 +147,16 @@ function countUp(el, to, cur) {
   (function tick(t) { const p = Math.min(1, (t - t0) / 900); el.textContent = money(to * (1 - Math.pow(1 - p, 3)), cur); if (p < 1) requestAnimationFrame(tick); })(t0);
 }
 
+function rateWidget() {
+  if (!status?.feedback?.enabled || !user?.verified) return '';
+  return `<span class="rate" id="rate">Was this useful? ${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-label="${n} stars">★</button>`).join('')}</span>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-star]'); if (!b) return;
+  try { await api('feedback', { stars: Number(b.dataset.star) }); $('#rate').textContent = 'Thanks for rating.'; }
+  catch (x) { $('#rate').textContent = x.message; }
+});
+
 function shareUrl(q) { return `${location.origin}/?q=${encodeURIComponent(q)}&to=${$('#dest').value}&ref=share`; }
 async function share(j) {
   const w = j.winner, text = `I checked the real landed cost of ${j.product.name}: ${money(w.landed.total, j.currency)} at ${w.offer.retailerName}${j.mode === 'demo' ? ' (demo data)' : ''}. Try Landed.`;
@@ -156,11 +167,12 @@ async function share(j) {
 
 function render(j, query) {
   const box = $('#results'); show(box, true);
+  if (j.unavailable) { box.innerHTML = `<h2>Live prices are not connected yet</h2><p class="lede sm">We will not make up numbers. Add the offers you found (link, price, shipping, seller details) in the box below and you get the full landed-cost and trust check on real data.</p>`; $('#ownBox').open = true; return $('#ownBox').scrollIntoView({ behavior: 'smooth' }); }
   if (j.noMatch) { box.innerHTML = `<p class="verdict">No match for "${esc(query)}".</p><p class="mute">${esc(j.label)}</p>${j.catalog ? `<p>The demo catalog only has: ${j.catalog.map(esc).join(', ')}.</p>` : '<p>Nothing in your source matched. Try a shorter name.</p>'}`; return box.scrollIntoView({ behavior: 'smooth' }); }
   const demo = j.mode === 'demo', cur = j.currency;
   let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><h2>${esc(j.product.name)}</h2>`;
   if (j.winner) {
-    h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Fresh searches used today: ${j.usage.used} of ${j.usage.limit}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button></div>`;
+    h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Fresh searches used today: ${j.usage.used} of ${j.usage.limit}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
   } else h += `<p class="verdict">No offer passed the trust checklist, so we recommend nothing.</p>`;
   if (j.bestWithSavings) h += `<div class="warnbox good"><b>With savings it changes:</b> if the coupon or gift card works, ${esc(j.bestWithSavings.offer.retailerName)} drops to ${money(j.bestWithSavings.afterTotal, cur)}, under the ${money(j.winner.afterTotal, cur)} at ${esc(j.winner.offer.retailerName)}. Codes are unverified, so the ranking above ignores them.</div>`;
   h += '<div class="grid">' + (j.winner ? receipt(j.winner, 'win') : '') + j.others.map((r) => receipt(r, '')).join('') + '</div>';

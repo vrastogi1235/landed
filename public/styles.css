@@ -114,3 +114,6 @@ dialog h3{font:400 30px var(--serif);letter-spacing:-.03em}dialog form[method=di
 .sv{display:flex;justify-content:space-between;gap:12px;font:13px var(--mono);padding:3px 0}.sv small{display:block;color:#7a6f5a;font-size:11px}.sv code{background:#17130e14;padding:0 5px;border-radius:3px}
 .sv.tot2{border-top:1px solid #17130e40;margin-top:6px;padding-top:6px;font-weight:700;color:#1f6b4d}
 .warnbox.good{border-color:#5fbf9466;background:#5fbf9414}
+
+.rating{margin:0 0 14px;font:600 14px var(--mono);color:var(--gold);letter-spacing:.04em}
+.rate{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.rate button{background:0;border:0;color:var(--gold2);font-size:22px;cursor:pointer;padding:0 2px;transition:transform .15s,color .15s}.rate button:hover{color:var(--gold);transform:scale(1.2)}
