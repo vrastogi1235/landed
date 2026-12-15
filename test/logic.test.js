@@ -92,7 +92,7 @@ test('plans: stripe params, test-key guard, token signing and expiry', () => {
   assert.equal(f.get('mode'), 'subscription'); assert.equal(f.get('line_items[0][price_data][unit_amount]'), String(PLANS.pro.cents));
   assert.equal(stripeParams('pass', { successUrl: 's', cancelUrl: 'c' }).get('mode'), 'payment');
   assert.throws(() => stripeParams('nope', {}));
-  assert.throws(() => assertTestKey('sk_live_abc')); assert.throws(() => assertTestKey('')); assert.doesNotThrow(() => assertTestKey('sk_test_abc'));
+  assert.throws(() => assertTestKey('sk_live_abc')); assert.throws(() => assertTestKey('')); assert.doesNotThrow(() => assertTestKey('sk_test_abc')); assert.doesNotThrow(() => assertTestKey('rk_test_abc')); assert.throws(() => assertTestKey('rk_live_abc'));
   const t = signToken({ plan: 'pro', exp: 2000 }, 'secret');
   assert.equal(verifyToken(t, 'secret', 1000).plan, 'pro');
   assert.equal(verifyToken(t, 'secret', 3000), null);
