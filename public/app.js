@@ -5,7 +5,7 @@ const show = (el, on) => (el.hidden = !on);
 const err = (m) => { const e = $('#err'); e.textContent = m || ''; show(e, !!m); };
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)), del: (k) => localStorage.removeItem(k) };
 
-let pendingPlan = null, status = null, user = store.get('landed_user'), lastQuery = '', ownOffers = [];
+let lastLink = null, pendingPlan = null, status = null, user = store.get('landed_user'), lastQuery = '', ownOffers = [];
 
 const api = async (name, body, method = 'POST') => {
   const h = { 'content-type': 'application/json' };
@@ -43,7 +43,9 @@ document.addEventListener('pointermove', (e) => { const c = e.target.closest?.('
 
 // country: saved choice, else guess from browser locale
 const GUESS = { IN: 'IN', US: 'US', GB: 'GB', DE: 'DE', AE: 'AE' };
-$('#dest').value = store.get('landed_dest') || GUESS[(navigator.language || '').split('-')[1]] || 'IN';
+const TZ = { 'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Dubai': 'AE', 'Europe/London': 'GB', 'Europe/Berlin': 'DE' };
+let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* keep the language guess */ }
+$('#dest').value = store.get('landed_dest') || TZ[tz] || GUESS[(navigator.language || '').split('-')[1]] || 'IN';
 $('#dest').addEventListener('change', () => store.set('landed_dest', $('#dest').value));
 
 // ---------- account (managed login: email link, Google, GitHub, Apple) ----------
@@ -222,8 +224,9 @@ async function resolveInput(body) {
     const r = await api('resolve', body);
     if (body.type === 'name') return await compare(r.name);
     $('#confName').value = r.name;
+    lastLink = body.type === 'link' ? { url: body.value, host: r.retailer } : null;
     const a = r.attrs, bits = a ? [a.display, a.storageGB && fmtGB(a.storageGB), a.colours?.[0], a.variants?.length && a.variants.join(' ')].filter(Boolean) : [];
-    $('#confNote').textContent = (r.note || '') + (bits.length ? ` Detected: ${bits.join(' · ')}.` : '') + (a?.category === 'phone' && !a.storageGB ? ' No storage size found: add it to the name (for example 256GB) or we will ask you.' : '');
+    $('#confNote').textContent = (r.note || '') + (bits.length ? ` Detected: ${bits.join(' · ')}.` : '') + (a?.category === 'phone' && !a.storageGB ? ' No storage size found: add it to the name (for example 256GB) or we will ask you.' : '') + (r.foundOn ? ` Your link is on ${r.foundOn.name}. ${r.foundOn.note}` : '');
     show($('#confirm'), true); $('#confName').focus();
   } catch (x) { err(x.message); } finally { btn.disabled = false; btn.textContent = 'Find it'; }
 }
@@ -346,9 +349,26 @@ function historyBlock(j) {
     <p class="hint">${h.days} days tracked since ${esc(h.since)}. Low ${money(h.low, h.currency)}, high ${money(h.high, h.currency)}, typical ${money(h.median, h.currency)}. ${verdict ? '<b>' + verdict + '.</b> ' : 'Not enough days yet to say whether this is a good price. '}This is only what Landed has seen since it started tracking.</p></div>`;
 }
 
+function renderHelp(j, query) {
+  const box = $('#results'), h = j.help;
+  const a = h?.attrs, bits = a ? [a.brand && a.brand[0].toUpperCase() + a.brand.slice(1), a.storageGB && fmtGB(a.storageGB), ...(a.colours || []).slice(0, 2), ...(a.variants || [])].filter(Boolean) : [];
+  const sections = (h?.sections || []).map((s) => `<div class="help-sec ${s.abroad ? 'abroad' : ''}"><p class="sub">${esc(s.title)}</p>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}<div class="help-links">${s.links.map((l) => `<a class="go sm ghosty" href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}${l.kind === 'resale_platform' ? ' (resale)' : l.kind === 'refurb_platform' ? ' (refurbished)' : ''} ↗</a>`).join('')}</div></div>`).join('');
+  box.innerHTML = `<div class="banner"><b>LIVE PRICES NOT CONNECTED</b><span>We will not make up prices.</span></div>
+    <h2>${esc(h?.attrs?.display || query)}</h2><div class="meta">${[h?.category && h.category !== 'general' ? h.category : '', ...bits].filter(Boolean).map(chip).join('')}</div>
+    <p class="lede sm">Landed cannot search live prices yet. Here is the product we identified from what you gave us, and where to look yourself. ${esc(h?.note || '')}</p>
+    ${sections}
+    <div class="warnbox good"><b>Found a price?</b> Add it and Landed works out the full landed cost, duty, tax and the trust checklist for you. Add two or three from different shops and it ranks them cheapest first.<div class="actions"><button class="go sm" id="addFound" type="button">Add a price I found</button></div></div>`;
+  $('#addFound').addEventListener('click', () => {
+    const f = $('#ownForm'); $('#ownBox').open = true;
+    if (lastLink) { f.elements.url.value = lastLink.url.split('?')[0]; f.elements.retailerName.value = lastLink.host || ''; }
+    f.elements.price.focus(); $('#ownBox').scrollIntoView({ behavior: 'smooth' });
+  });
+  box.scrollIntoView({ behavior: 'smooth' });
+}
+
 function render(j, query) {
   const box = $('#results'); show(box, true);
-  if (j.unavailable) { box.innerHTML = `<h2>Live prices are not connected yet</h2><p class="lede sm">We will not make up numbers. Add the offers you found (link, price, shipping, seller details) in the box below and you get the full landed-cost and trust check on real data.</p>`; $('#ownBox').open = true; return $('#ownBox').scrollIntoView({ behavior: 'smooth' }); }
+  if (j.unavailable) return renderHelp(j, query);
   if (j.needsVariant) {
     box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">Which version do you mean?</p><p class="hint">Storage sizes have different prices, so we never mix them. Pick one and we compare only that.</p>
       <div class="variant-opts">${j.options.map((o, i) => `<button type="button" class="vopt" data-i="${i}"><b>${esc(o.label)}</b><span>from ${money(o.from.price, o.from.currency)} · ${esc(o.from.shop)} · ${o.count} listing${o.count > 1 ? 's' : ''}</span></button>`).join('') || '<p class="mute">We found no listings with a stated storage size. Try adding the size to the name.</p>'}</div>${coverageBlock(j)}`;

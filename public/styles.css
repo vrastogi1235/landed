@@ -258,3 +258,6 @@ dialog h3{font:850 32px/1 var(--display);letter-spacing:-.04em;max-width:10em}di
 
 /* condition and seller badges */
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.chip.new{background:var(--green);color:#fff}.chip.refurbished{background:var(--violet);color:#fff}.chip.used{background:var(--amber);color:#fff}.chip.kind{background:var(--sand);color:var(--ink);border:2px solid var(--ink)}
+
+/* where-to-look help */
+.help-sec{margin:20px 0}.help-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.help-links .go{text-decoration:none;display:inline-block}.help-sec.abroad .go{border-style:dashed}
