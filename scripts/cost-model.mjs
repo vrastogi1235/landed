@@ -16,3 +16,9 @@ for (const [freeUsers, paidUsers] of [[200, 5], [1000, 20], [1000, 50], [5000, 1
 console.log('\nUNLIMITED PAID USER who runs 600 searches a month, 25% cache hits:');
 const heavy = monthly({ ...BASE, freeUsers: 0, paidUsers: 1, paidSearches: 600, cacheHit: 0.25, fixed: 0 });
 console.log(`  cost ${usd(heavy.data + heavy.photos + heavy.fees)} vs ${usd(BASE.price)} paid -> margin ${usd(heavy.net)}`);
+
+console.log('\nLIVE ENGINE: about 4 paid searches per fresh comparison (one per country), cached 15 minutes. Illustrative price per search, check your plan:');
+for (const perCall of [0.015, 0.025]) {
+  const per = 4 * perCall;
+  console.log(`  at $${perCall.toFixed(3)} per search: ${usd(per)} per fresh comparison | Day pass (10) worst case ${usd(10 * per)} vs $1.99 | Weekly pass (80) worst case ${usd(80 * per)} vs $4.99, with half served from cache ${usd(40 * per)}`);
+}

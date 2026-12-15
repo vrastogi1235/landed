@@ -115,3 +115,6 @@ After you push this repo: **Vercel** `https://vercel.com/new/clone?repository-ur
 ## Live
 
 Deployed on Vercel (Hobby plan, which is non-commercial only: upgrade before charging real customers): https://landed-wheat.vercel.app . It runs in demo-data mode with test-mode payments until you add keys. `.vercelignore` and `"framework": null` in `vercel.json` stop Vercel treating `server.js` as the app.
+
+## Global price engine (live mode)
+Paste a product link or name and Landed identifies the exact model, searches licensed price sources in several countries, ranks only the exact variant by landed cost, keeps other versions in their own block, and records its own price history. It has no data until you connect a source. Read docs/DATA-SOURCES.md: what is built, what is only tested on fixtures, the cost per comparison, and the steps to turn it on.

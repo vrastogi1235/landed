@@ -221,7 +221,10 @@ async function resolveInput(body) {
   try {
     const r = await api('resolve', body);
     if (body.type === 'name') return await compare(r.name);
-    $('#confName').value = r.name; $('#confNote').textContent = r.note || ''; show($('#confirm'), true); $('#confName').focus();
+    $('#confName').value = r.name;
+    const a = r.attrs, bits = a ? [a.display, a.storageGB && fmtGB(a.storageGB), a.colours?.[0], a.variants?.length && a.variants.join(' ')].filter(Boolean) : [];
+    $('#confNote').textContent = (r.note || '') + (bits.length ? ` Detected: ${bits.join(' · ')}.` : '') + (a?.category === 'phone' && !a.storageGB ? ' No storage size found: add it to the name (for example 256GB) or we will ask you.' : '');
+    show($('#confirm'), true); $('#confName').focus();
   } catch (x) { err(x.message); } finally { btn.disabled = false; btn.textContent = 'Find it'; }
 }
 $('#slip').addEventListener('submit', (e) => {
@@ -235,12 +238,13 @@ $('#photo').addEventListener('change', async (e) => {
 });
 $('#confGo').addEventListener('click', () => compare($('#confName').value).catch((x) => err(x.message)));
 
-async function compare(query, offers) {
+const fmtGB = (gb) => (gb >= 1024 ? gb / 1024 + 'TB' : gb + 'GB');
+async function compare(query, offers, fresh = false) {
   err(''); lastQuery = query;
   const t0 = performance.now(), plan = status?.session?.active ? status.session.plan : 'free';
   try {
-    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value });
-    track('search', { ms: Math.round(performance.now() - t0), plan, res: j.unavailable ? 'unavailable' : j.noMatch ? 'nomatch' : 'ok' });
+    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value, fresh });
+    track('search', { ms: Math.round(performance.now() - t0), plan, res: j.unavailable ? 'unavailable' : j.noMatch || j.needsVariant ? 'nomatch' : 'ok' });
     render(j, query);
   } catch (x) { track('search', { ms: Math.round(performance.now() - t0), plan, res: 'error' }); throw x; }
 }
@@ -254,11 +258,12 @@ function receipt(row, kind) {
   const why = t.reasons.map((r) => `<li class="s-${r.status}"><i>${ico[r.status]}</i><span><b>${esc(r.label)}:</b> ${esc(r.detail)}</span></li>`).join('');
   const sv = row.savings ? `<div class="savings"><div class="meter"><b>Possible savings</b></div>${row.savings.applied.map((a) => `<div class="sv"><span>${a.kind === 'giftcard' ? 'Gift card' : 'Coupon'}${a.code ? ' <code>' + esc(a.code) + '</code>' : ''}${a.note ? `<small>${esc(a.note)}${a.stale ? ' · last checked ' + esc(a.verifiedAt) + ', may be stale' : ''}${a.noExpiry ? ' · no expiry stated' : ''}</small>` : ''}</span><span>-${money(a.amount, a.currency)}</span></div>`).join('')}
     <div class="sv tot2"><span>If it works, you pay</span><span>${money(row.savings.landed.total, l.currency)}</span></div><small class="meter">${esc(row.savings.caveats.join(' '))}</small></div>` : '';
-  const buy = L.ok ? `<a class="buy ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow">${o.source === 'demo' ? 'Sample link (not a real listing)' : 'Go to ' + esc(o.retailerName)}</a><span class="aff-note">${L.affiliate ? esc(L.disclosure) : esc(L.reason)}</span>` : '';
+  const asOf = /^\d{4}-\d\d-\d\dT/.test(o.priceAsOf || '') ? 'checked ' + new Date(o.priceAsOf).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'as of ' + (o.priceAsOf || 'unknown');
+  const buy = L.ok ? `<a class="buy ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow">${o.source === 'demo' ? 'Sample link (not a real listing)' : o.directLink === false ? 'See listing (opens Google Shopping first)' : 'Go to ' + esc(o.retailerName)}</a><span class="aff-note">${L.affiliate ? esc(L.disclosure) : esc(L.reason)}</span>` : '';
   return `<article class="receipt ${kind}"><span class="stamp ${stamp[1]}">${stamp[0]}</span>
-    <div><div class="rh"><span>${esc(o.retailerName)} · from ${esc(o.country)}</span><span>${o.source === 'demo' ? 'DEMO' : o.source === 'user' ? 'YOURS' : 'FEED'}</span></div>
-    <div class="rname">${esc(o.sellerName || o.retailerName)}</div><div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping · as of ${esc(o.priceAsOf)}</div><div class="lines">${lines}</div></div>
-    <div><div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div><ul class="why">${why}</ul>${sv}${buy}</div></article>`;
+    <div><div class="rh"><span>${esc(o.retailerName)} · from ${esc(o.country)}</span><span>${o.source === 'demo' ? 'DEMO' : o.source === 'user' ? 'YOURS' : o.source === 'live' ? 'LIVE' : 'FEED'}</span></div>
+    <div class="rname">${esc(o.sellerName || o.retailerName)}</div><div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping${o.shippingKnown === false ? ' (not stated)' : ''} · ${esc(asOf)}</div><div class="lines">${lines}</div></div>
+    <div><div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div>${row.heldReason ? `<p class="heldwhy">${esc(row.heldReason)}</p>` : ''}<ul class="why">${why}</ul>${sv}${buy}</div></article>`;
 }
 
 function countUp(el, to, cur) {
@@ -285,16 +290,55 @@ async function share(j) {
   await navigator.clipboard.writeText(`${text} ${url}`); $('#shareBtn').textContent = 'Link copied';
 }
 
+// ---------- extra result panels ----------
+const chip = (t) => `<span class="chip">${esc(t)}</span>`;
+function metaBlock(j) {
+  const a = j.attrs, bits = a ? [a.brand && a.brand[0].toUpperCase() + a.brand.slice(1), a.storageGB && fmtGB(a.storageGB), a.ramGB && a.ramGB + 'GB RAM', a.colours?.[0], ...(a.variants || []), a.network && a.network.toUpperCase()].filter(Boolean) : [];
+  const stamp = j.checkedAt ? `<span class="checked">Prices checked ${esc(new Date(j.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}${j.cacheHit ? ' (recent check)' : ''}</span><button type="button" class="linkbtn" id="refreshBtn">Check again now</button>` : '';
+  const phone = a?.category === 'phone' && (j.held || []).some((r) => r.offer.country !== j.dest) ? '<p class="hint">Phones sold in other countries can have different model numbers, network bands and warranty terms. Check before you import one.</p>' : '';
+  return (bits.length || stamp ? `<div class="meta">${bits.map(chip).join('')}${stamp}</div>` : '') + phone;
+}
+function coverageBlock(j) {
+  if (!j.coverage) return '';
+  return `<p class="coverage"><b>Where we looked:</b> ${j.coverage.map((c) => c.ok ? `${esc(c.name)} (${c.count})` : `<span class="bad">${esc(c.name)}: ${esc(c.error)}</span>`).join(' · ')}</p>`;
+}
+function variantsBlock(j) {
+  const g = j.groups; if (!g) return '';
+  const row = (v, kind) => `<li><b>${esc(v.label)}</b> <span>${kind}, from ${money(v.from.price, v.from.currency)} at ${esc(v.from.shop)} (${esc(v.from.country)}), ${v.count} listing${v.count > 1 ? 's' : ''}</span></li>`;
+  const items = [...(g.variants || []).map((v) => row(v, 'other version')), ...(g.colours || []).map((v) => row(v, 'other colour'))];
+  if (!items.length && !g.used && !g.ignored) return '';
+  return `<div class="variants"><p class="sub">Not mixed into the ranking</p><ul>${items.join('')}</ul><p class="hint">${[g.used && `${g.used} used or refurbished listing${g.used > 1 ? 's' : ''} left out`, g.ignored && `${g.ignored} accessory, part or implausibly cheap listing${g.ignored > 1 ? 's' : ''} ignored`].filter(Boolean).join(' · ')}</p></div>`;
+}
+function historyBlock(j) {
+  const h = j.history; if (!h || h.points.length < 2) return j.mode === 'live' ? '<p class="hint history-note">Price history starts with our first check of this product. We never back-fill it.</p>' : '';
+  const W = 360, H = 90, ps = h.points.map((p) => p.p), lo = Math.min(...ps), hi = Math.max(...ps), span = hi - lo || 1;
+  const xy = h.points.map((p, i) => `${(i / (h.points.length - 1)) * (W - 16) + 8},${H - 14 - ((p.p - lo) / span) * (H - 28)}`).join(' ');
+  const verdict = { below: 'Below its usual price', typical: 'About its usual price', above: 'Above its usual price' }[h.verdict];
+  return `<div class="history"><p class="sub">Price history</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lowest landed price per day"><polyline points="${xy}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <p class="hint">${h.days} days tracked since ${esc(h.since)}. Low ${money(h.low, h.currency)}, high ${money(h.high, h.currency)}, typical ${money(h.median, h.currency)}. ${verdict ? '<b>' + verdict + '.</b> ' : 'Not enough days yet to say whether this is a good price. '}This is only what Landed has seen since it started tracking.</p></div>`;
+}
+
 function render(j, query) {
   const box = $('#results'); show(box, true);
   if (j.unavailable) { box.innerHTML = `<h2>Live prices are not connected yet</h2><p class="lede sm">We will not make up numbers. Add the offers you found (link, price, shipping, seller details) in the box below and you get the full landed-cost and trust check on real data.</p>`; $('#ownBox').open = true; return $('#ownBox').scrollIntoView({ behavior: 'smooth' }); }
+  if (j.needsVariant) {
+    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">Which version do you mean?</p><p class="hint">Storage sizes have different prices, so we never mix them. Pick one and we compare only that.</p>
+      <div class="variant-opts">${j.options.map((o, i) => `<button type="button" class="vopt" data-i="${i}"><b>${esc(o.label)}</b><span>from ${money(o.from.price, o.from.currency)} · ${esc(o.from.shop)} · ${o.count} listing${o.count > 1 ? 's' : ''}</span></button>`).join('') || '<p class="mute">We found no listings with a stated storage size. Try adding the size to the name.</p>'}</div>${coverageBlock(j)}`;
+    box.querySelectorAll('.vopt').forEach((b) => b.addEventListener('click', () => { const o = j.options[+b.dataset.i]; $('#q').value = o.query; compare(o.query).catch((x) => err(x.message)); }));
+    return box.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (j.exactNone) {
+    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(query)}</h2><p class="verdict">We found no listing that matches that exact version.</p><p class="hint">We only rank an exact match, so nothing is guessed. Check the storage size and model name.</p>${variantsBlock(j)}${coverageBlock(j)}`;
+    return box.scrollIntoView({ behavior: 'smooth' });
+  }
   if (j.noMatch) { box.innerHTML = `<p class="verdict">No match for "${esc(query)}".</p><p class="mute">${esc(j.label)}</p>${j.catalog ? `<p>The demo catalog only has: ${j.catalog.map(esc).join(', ')}.</p>` : '<p>Nothing in your source matched. Try a shorter name.</p>'}`; return box.scrollIntoView({ behavior: 'smooth' }); }
   const demo = j.mode === 'demo', cur = j.currency;
-  let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><p class="disclaimer">Landed only compares offers. You buy on the seller's own site, the decision is yours, and we do not handle orders, deliveries or disputes. See the <a href="/terms.html">Terms</a>.</p><h2>${esc(j.product.name)}</h2>`;
+  let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : j.mode === 'live' ? 'LIVE PRICES' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><p class="disclaimer">Landed only compares offers. You buy on the seller's own site, the decision is yours, and we do not handle orders, deliveries or disputes. See the <a href="/terms.html">Terms</a>.</p><h2>${esc(j.product.name)}</h2>${metaBlock(j)}`;
   if (j.winner) {
     h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Fresh searches used today: ${j.usage.used} of ${j.usage.limit}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
   } else h += `<p class="verdict">No offer passed the trust checklist, so we recommend nothing.</p>`;
   if (j.bestWithSavings) h += `<div class="warnbox good"><b>With savings it changes:</b> if the coupon or gift card works, ${esc(j.bestWithSavings.offer.retailerName)} drops to ${money(j.bestWithSavings.afterTotal, cur)}, under the ${money(j.winner.afterTotal, cur)} at ${esc(j.winner.offer.retailerName)}. Codes are unverified, so the ranking above ignores them.</div>`;
+  h += historyBlock(j);
   h += '<div class="grid">' + (j.winner ? receipt(j.winner, 'win') : '') + j.others.map((r) => receipt(r, '')).join('') + '</div>';
   if (j.gated) {
     const n = j.locked.others + j.locked.held;
@@ -304,7 +348,9 @@ function render(j, query) {
     if (j.cheaperButHeld) h += `<div class="warnbox"><b>Cheaper, but held back:</b> ${esc(j.cheaperButHeld.offer.retailerName)} lands at ${money(j.cheaperButHeld.landed.total, cur)} and did not clear the checklist. Reasons are on its receipt below.</div>`;
     if (j.held.length) h += `<p class="sub">Held back or unverified</p><div class="grid">${j.held.map((r) => receipt(r, 'held')).join('')}</div>`;
   }
+  h += variantsBlock(j) + coverageBlock(j);
   box.innerHTML = h; watch(box); box.scrollIntoView({ behavior: 'smooth' });
+  $('#refreshBtn')?.addEventListener('click', () => compare(query, undefined, true).catch((x) => err(x.message)));
   if (j.winner) countUp($('#big'), j.winner.landed.total, cur);
   $('#shareBtn')?.addEventListener('click', () => share(j));
   $('#unlock')?.addEventListener('click', openAuth);
