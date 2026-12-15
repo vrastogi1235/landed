@@ -278,7 +278,7 @@ function receipt(row, kind) {
   return `<article class="receipt ${kind}"><span class="stamp ${stamp[1]}">${stamp[0]}</span>
     <div><div class="rh"><span>${esc(o.retailerName)} · from ${esc(o.country)}</span><span>${o.source === 'demo' ? 'DEMO' : o.source === 'user' ? 'YOURS' : o.source === 'live' ? 'LIVE' : 'FEED'}</span></div>
     <div class="tags">${tag(o.condition || 'new')}${o.platformKind ? tag(KIND[o.platformKind] || o.platformKind, 'kind') : ''}</div>
-    <div class="rname">${esc(o.sellerName || o.retailerName)}</div>${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}<div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping${o.shippingKnown === false ? ' (not stated)' : ''} · ${esc(asOf)}</div><div class="lines">${lines}</div></div>
+    <div class="rname">${esc(o.sellerName || o.retailerName)}</div>${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}<div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping${o.shippingKnown === false ? ' (not stated)' : ''} · ${esc(asOf)}${o.productPageChecked ? ' · seller page checked' : ''}</div><div class="lines">${lines}</div></div>
     <div><div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div>${row.heldReason ? `<p class="heldwhy">${esc(row.heldReason)}</p>` : ''}<ul class="why">${why}</ul>${sv}${buy}</div></article>`;
 }
 
@@ -337,8 +337,8 @@ function variantsBlock(j) {
   const g = j.groups; if (!g) return '';
   const row = (v, kind) => `<li><b>${esc(v.label)}</b> <span>${kind}, from ${money(v.from.price, v.from.currency)} at ${esc(v.from.shop)} (${esc(v.from.country)}), ${v.count} listing${v.count > 1 ? 's' : ''}</span></li>`;
   const items = [...(g.variants || []).map((v) => row(v, 'other version')), ...(g.colours || []).map((v) => row(v, 'other colour'))];
-  if (!items.length && !g.used && !g.ignored) return '';
-  return `<div class="variants"><p class="sub">Not mixed into the ranking</p><ul>${items.join('')}</ul><p class="hint">${[g.used && `${g.used} used or refurbished listing${g.used > 1 ? 's' : ''} left out`, g.ignored && `${g.ignored} accessory, part or implausibly cheap listing${g.ignored > 1 ? 's' : ''} ignored`].filter(Boolean).join(' · ')}</p></div>`;
+  if (!items.length && !g.used && !g.ignored && !g.wholesale) return '';
+  return `<div class="variants"><p class="sub">Not mixed into the ranking</p><ul>${items.join('')}</ul><p class="hint">${[g.wholesale && `${g.wholesale} wholesale listing${g.wholesale > 1 ? 's' : ''} left out (they need a minimum order)`, g.used && `${g.used} used or refurbished listing${g.used > 1 ? 's' : ''} left out`, g.ignored && `${g.ignored} accessory, part or implausibly cheap listing${g.ignored > 1 ? 's' : ''} ignored`].filter(Boolean).join(' · ')}</p></div>`;
 }
 function historyBlock(j) {
   const h = j.history; if (!h || h.points.length < 2) return j.mode === 'live' ? '<p class="hint history-note">Price history starts with our first check of this product. We never back-fill it.</p>' : '';
@@ -370,7 +370,7 @@ function render(j, query) {
   const box = $('#results'); show(box, true);
   if (j.unavailable) return renderHelp(j, query);
   if (j.needsVariant) {
-    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">Which version do you mean?</p><p class="hint">Storage sizes have different prices, so we never mix them. Pick one and we compare only that.</p>
+    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">${j.variantKind === 'size' ? 'Which size do you want?' : 'Which version do you mean?'}</p><p class="hint">${j.variantKind === 'size' ? 'Prices change a lot from size to size, so we never mix them.' : 'Storage sizes have different prices, so we never mix them.'} Pick one and we compare only that.</p>
       <div class="variant-opts">${j.options.map((o, i) => `<button type="button" class="vopt" data-i="${i}"><b>${esc(o.label)}</b><span>from ${money(o.from.price, o.from.currency)} · ${esc(o.from.shop)} · ${o.count} listing${o.count > 1 ? 's' : ''}</span></button>`).join('') || '<p class="mute">We found no listings with a stated storage size. Try adding the size to the name.</p>'}</div>${coverageBlock(j)}`;
     box.querySelectorAll('.vopt').forEach((b) => b.addEventListener('click', () => { const o = j.options[+b.dataset.i]; $('#q').value = o.query; compare(o.query).catch((x) => err(x.message)); }));
     return box.scrollIntoView({ behavior: 'smooth' });
@@ -386,6 +386,7 @@ function render(j, query) {
     h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Searches used: ${j.usage.used} of ${j.usage.limit}${j.usage.plan ? ' (' + esc(j.usage.plan) + ')' : ''}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
   } else h += j.newCount === 0 ? `<p class="verdict">No new units found for this exact version.</p><p class="hint">Refurbished or used options, if any, are below. They are ranked on their own.</p>` : `<p class="verdict">No offer passed the trust checklist, so we recommend nothing.</p>`;
   if (j.bestWithSavings) h += `<div class="warnbox good"><b>With savings it changes:</b> if the coupon or gift card works, ${esc(j.bestWithSavings.offer.retailerName)} drops to ${money(j.bestWithSavings.afterTotal, cur)}, under the ${money(j.winner.afterTotal, cur)} at ${esc(j.winner.offer.retailerName)}. Codes are unverified, so the ranking above ignores them.</div>`;
+  if (j.colourNote) h += `<div class="warnbox"><b>Check the colour:</b> ${esc(j.colourNote)}</div>`;
   if (j.cheapestAny) h += `<div class="warnbox good"><b>Cheaper if you accept ${esc(j.cheapestAny.condition)}:</b> ${esc(j.cheapestAny.retailerName)} lands at ${money(j.cheapestAny.total, j.cheapestAny.currency)}, ${money(j.cheapestAny.savingVsNew, j.cheapestAny.currency)} under the cheapest new unit. It is not the same product: check the grade and the warranty before you buy.</div>`;
   h += historyBlock(j);
   h += '<div class="grid">' + (j.winner ? receipt(j.winner, 'win') : '') + j.others.map((r) => receipt(r, '')).join('') + '</div>';

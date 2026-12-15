@@ -13,3 +13,5 @@
     referrer-policy = "strict-origin-when-cross-origin"
     permissions-policy = "camera=(self), microphone=(), geolocation=(), payment=()"
     cross-origin-opener-policy = "same-origin"
+    cross-origin-resource-policy = "same-origin"
+    x-permitted-cross-domain-policies = "none"

@@ -28,6 +28,14 @@
         {
           "key": "cross-origin-opener-policy",
           "value": "same-origin"
+        },
+        {
+          "key": "cross-origin-resource-policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "x-permitted-cross-domain-policies",
+          "value": "none"
         }
       ]
     }
