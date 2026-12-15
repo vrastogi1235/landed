@@ -9,7 +9,7 @@ let pendingPlan = null, status = null, user = store.get('landed_user'), lastQuer
 
 const api = async (name, body, method = 'POST') => {
   const h = { 'content-type': 'application/json' };
-  if (user?.token) h.authorization = 'Bearer ' + user.token;
+  const tok = await freshToken(); if (tok) h.authorization = 'Bearer ' + tok;
   const plan = localStorage.getItem('landed_plan'); if (plan) h['x-plan-token'] = plan;
   const r = await fetch('/api/' + name, { method, headers: h, body: method === 'POST' ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({ error: 'Bad response' }));
@@ -46,29 +46,88 @@ const GUESS = { IN: 'IN', US: 'US', GB: 'GB', DE: 'DE', AE: 'AE' };
 $('#dest').value = store.get('landed_dest') || GUESS[(navigator.language || '').split('-')[1]] || 'IN';
 $('#dest').addEventListener('change', () => store.set('landed_dest', $('#dest').value));
 
-// ---------- account ----------
-function paintAuth() {
-  const b = $('#authBtn');
-  b.textContent = user ? `${user.name || user.email} · Sign out` : 'Sign in';
+// ---------- account (managed login: email link, Google, GitHub, Apple) ----------
+const sb = () => status?.auth?.supabase;
+const sbCall = (path, init = {}) => fetch(sb().url + '/auth/v1' + path, { ...init, headers: { apikey: sb().anonKey, 'content-type': 'application/json', ...(init.headers || {}) } });
+const saveSession = (j) => store.set('landed_sb', { access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 });
+let arrivedByLogin = false, hashError = '';
+
+// A provider sends the visitor back with the session in the URL fragment. Take it, then remove it from the address bar.
+(function takeHashSession() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('access_token') && h.get('refresh_token')) { saveSession(Object.fromEntries(h)); arrivedByLogin = true; }
+  else if (h.get('error_description')) hashError = h.get('error_description').slice(0, 160);
+  else return;
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+
+async function freshToken() {
+  const s = store.get('landed_sb');
+  if (!s || !sb()) return user?.token;
+  if (s.exp - 60000 > Date.now()) return s.access;
+  const r = await sbCall('/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.refresh }) }).catch(() => null);
+  if (!r?.ok) { store.del('landed_sb'); user = null; paintAuth(); return undefined; }
+  const j = await r.json(); saveSession(j); return j.access_token;
 }
-$('#authBtn').addEventListener('click', () => { if (user) { user = null; store.del('landed_user'); paintAuth(); if (lastQuery) compare(lastQuery).catch(() => {}); } else openAuth(); });
+
+function paintAuth() { $('#authBtn').textContent = user ? `${user.name || user.email} · Sign out` : 'Sign in'; }
+async function signOut() {
+  const s = store.get('landed_sb');
+  if (s && sb()) await sbCall('/logout', { method: 'POST', headers: { authorization: 'Bearer ' + s.access } }).catch(() => {});
+  store.del('landed_sb'); store.del('landed_user'); user = null; paintAuth(); loadReferral(); loadHistory();
+  if (lastQuery) compare(lastQuery).catch(() => {});
+}
+$('#authBtn').addEventListener('click', () => (user ? signOut() : openAuth()));
 $('#authDlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
+async function adoptSession() {
+  if (!sb() || !store.get('landed_sb')) return;
+  try {
+    const me = await api('me?ref=' + encodeURIComponent(myRef() || ''), null, 'GET');
+    user = { name: me.name, email: me.email, verified: me.verified, sb: true };
+    if (arrivedByLogin) { track('signup'); if (lastQuery) compare(lastQuery).catch(() => {}); }
+  } catch { store.del('landed_sb'); user = null; }
+  paintAuth();
+}
+
+async function loadProviders() {
+  const box = $('#sbProviders'); if (box.dataset.done) return; box.dataset.done = 1;
+  try {
+    const ext = (await (await sbCall('/settings')).json()).external || {};
+    const names = { google: 'Google', github: 'GitHub', apple: 'Apple' };
+    for (const p of Object.keys(names).filter((k) => ext[k])) {
+      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'go sm ghosty', textContent: 'Continue with ' + names[p] });
+      btn.addEventListener('click', () => { location.href = `${sb().url}/auth/v1/authorize?provider=${p}&redirect_to=${encodeURIComponent(location.origin + '/')}`; });
+      box.append(btn);
+    }
+  } catch { /* email sign-in still works */ }
+}
+
 function openAuth() {
-  const d = $('#authDlg'); show($('#authErr'), false);
-  const a = status?.auth;
-  show($('#demoSign'), !!a?.demo);
-  if (a?.googleClientId && !d.dataset.g) {
+  const d = $('#authDlg'); show($('#authErr'), false); $('#sbMsg').textContent = '';
+  const a = status?.auth, managed = !!a?.supabase;
+  show($('#sbBox'), managed); show($('#demoSign'), !managed && !!a?.demo);
+  if (managed) loadProviders();
+  else if (a?.googleClientId && !d.dataset.g) {
     d.dataset.g = 1;
-    const s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', async: true, onload: () => {
+    const sc = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', async: true, onload: () => {
       google.accounts.id.initialize({ client_id: a.googleClientId, callback: (r) => finishSignIn({ credential: r.credential }) });
       google.accounts.id.renderButton($('#gBtn'), { theme: 'filled_black', size: 'large', shape: 'pill' });
     } });
-    document.head.append(s);
+    document.head.append(sc);
   }
-  if (!a?.demo && !a?.googleClientId) { $('#authErr').textContent = 'Sign-in is not set up on this deployment yet.'; show($('#authErr'), true); }
+  if (!managed && !a?.demo && !a?.googleClientId) { $('#authErr').textContent = 'Sign-in is not set up on this deployment yet.'; show($('#authErr'), true); }
   d.showModal();
 }
+$('#sbForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); const m = $('#sbMsg'); m.textContent = 'Sending';
+  try {
+    const r = await sbCall('/otp?redirect_to=' + encodeURIComponent(location.origin + '/'), { method: 'POST', body: JSON.stringify({ email: $('#sbEmail').value, create_user: true }) });
+    m.textContent = r.ok ? 'Check your inbox for the sign-in link, then open it on this device.' : ((await r.json().catch(() => ({}))).msg || 'Could not send the link. Try again in a minute.');
+  } catch { m.textContent = 'Could not reach the sign-in service. Try again.'; }
+});
+
+// Older sign-in path (Google ID token or the unverified demo box), used only when managed login is not configured.
 async function finishSignIn(body) {
   try {
     const r = await api('signin', { ...body, ref: myRef() });
@@ -78,6 +137,25 @@ async function finishSignIn(body) {
   } catch (e) { $('#authErr').textContent = e.message; show($('#authErr'), true); }
 }
 $('#demoSign').addEventListener('submit', (e) => { e.preventDefault(); finishSignIn({ email: $('#demoEmail').value }); });
+
+// Saved searches for signed-in accounts.
+async function loadHistory() {
+  const box = $('#recent');
+  if (!user?.verified) return show(box, false);
+  try {
+    const { items } = await api('history', null, 'GET');
+    if (!items.length) return show(box, false);
+    box.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Your recent searches: ' }));
+    for (const it of items.slice(0, 5)) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: it.q });
+      b.addEventListener('click', () => { $('#q').value = it.q; $('#slip').requestSubmit(); });
+      box.append(b);
+    }
+    const c = Object.assign(document.createElement('button'), { type: 'button', className: 'clear', textContent: 'Clear' });
+    c.addEventListener('click', async () => { await api('history', null, 'DELETE'); show(box, false); });
+    box.append(c); show(box, true);
+  } catch { show(box, false); }
+}
 
 // ---------- status, plans, payments ----------
 async function loadStatus() {
@@ -89,8 +167,9 @@ async function loadStatus() {
   $('#chips').innerHTML = demo ? status.demoCatalog.map((n) => `<button type="button" data-q="${esc(n)}">${esc(n.split(' ').slice(0, 2).join(' '))}</button>`).join('') : '';
   $('#chips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { $('#q').value = b.dataset.q; $('#slip').requestSubmit(); }));
   $('#payNote').textContent = status.payments ? 'Checkout runs in Stripe test mode, so no real money moves.' : 'Payments are in demo mode until a Stripe test key is set.';
-  if (user && !status.auth.user) { user = null; store.del('landed_user'); } // token expired or secret changed
+  if (user && !user.sb && !status.auth.user) { user = null; store.del('landed_user'); } // older token expired or secret changed
   paintAuth(); renderPlans();
+  if (hashError) { err(hashError); hashError = ''; }
 }
 
 function renderPlans() {
@@ -244,7 +323,7 @@ $('#inviteBtn').addEventListener('click', async () => {
 });
 
 // open a shared link straight into a result
-loadStatus().then(claimPaid).then(loadReferral).then(() => {
+loadStatus().then(adoptSession).then(claimPaid).then(() => { loadReferral(); loadHistory(); }).then(() => {
   const p = new URLSearchParams(location.search), q = p.get('q');
   if (p.get('to') && GUESS[p.get('to')]) $('#dest').value = p.get('to');
   if (q) { $('#q').value = q; resolveInput({ type: 'name', value: q }); }

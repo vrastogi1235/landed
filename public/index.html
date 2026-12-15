@@ -45,6 +45,7 @@
         <button class="go sm" id="confGo" type="button">Compare this product</button>
       </div>
       <p id="err" class="err" role="alert" hidden></p>
+      <div id="recent" class="recent" hidden></div>
       <p class="hint" id="demoHint"></p>
     </form>
   </div>
@@ -148,8 +149,16 @@
 
 <dialog id="authDlg">
   <form method="dialog"><button class="x" aria-label="Close">×</button></form>
-  <h3>Create your free account</h3>
+  <h3>Sign in or create your free account</h3>
   <p class="mute">See every offer ranked, the ones we held back, and why. Takes one click.</p>
+  <div id="sbBox" hidden>
+    <div id="sbProviders" class="providers"></div>
+    <form id="sbForm">
+      <label class="mute" for="sbEmail">Or use your email. We send a one-time sign-in link, so there is no password to remember or lose.</label>
+      <input id="sbEmail" type="email" required placeholder="you@example.com" autocomplete="email"><button class="go sm" type="submit">Email me a link</button>
+    </form>
+    <p id="sbMsg" class="hint" role="status"></p>
+  </div>
   <div id="gBtn"></div>
   <form id="demoSign" hidden>
     <p class="demo-warn">Demo sign-in. It does not verify your email, so anyone can type any address. Real accounts switch on when the owner sets a Google client ID.</p>

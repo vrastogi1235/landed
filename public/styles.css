@@ -128,3 +128,8 @@ dialog h3{font:400 30px var(--serif);letter-spacing:-.03em}dialog form[method=di
 .consent{display:block;max-width:760px;margin-top:20px;color:#bdb4a0;font-size:14.5px}.consent input{margin-right:8px}.consent a{color:var(--gold)}
 .plan.hot .badge{font:700 11px var(--mono);letter-spacing:.14em;color:#1a1409;background:var(--gold);padding:2px 8px;border-radius:99px;align-self:flex-start}
 .disclaimer{font-size:13px;color:var(--mute);margin:6px 0 0;max-width:62em}.foot p{margin:6px 0}
+
+.providers{display:grid;gap:10px;margin:14px 0}.providers:empty{display:none}.providers .go{width:100%}
+#sbForm{display:grid;gap:10px;margin-top:6px}#sbForm input{background:#0b0a08;border:1px solid var(--rule);color:var(--text);border-radius:10px;padding:11px 12px;font:15px var(--sans)}
+.recent{margin:10px 8px 2px;font-size:13.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.recent button{background:#f4ecda0d;border:1px solid var(--rule);color:var(--text);border-radius:99px;padding:3px 12px;font:13px var(--sans);cursor:pointer}.recent button:hover{border-color:var(--gold);color:var(--gold)}.recent .clear{border:0;background:0;color:var(--mute);text-decoration:underline}
