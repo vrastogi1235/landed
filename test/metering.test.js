@@ -45,7 +45,7 @@ test('upstash store speaks the REST command format and sets expiry on first incr
 });
 
 test('limits read env with safe defaults', () => {
-  assert.deepEqual(limitsFor({}), { anon: 5, account: 100, monthly: 2000, photosDaily: 30 });
+  assert.deepEqual(limitsFor({}), { anon: 2, freeAccount: 2, freeAccountIpDaily: 6, account: 100, monthly: 2000, photosDaily: 30 });
   assert.equal(limitsFor({ FREE_DAILY_SEARCHES: '2' }).anon, 2);
 });
 

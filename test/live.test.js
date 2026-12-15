@@ -15,6 +15,9 @@ const IN = { shopping_results: [
   { title: 'Samsung Galaxy S25 512GB Navy', extracted_price: 84999, source: 'Samsung', link: 'https://www.samsung.com/in/s25' },
   { title: 'Back Cover for Samsung Galaxy S25 256GB', extracted_price: 399, source: 'Amazon.in', link: 'https://www.amazon.in/dp/B0CCCCCCCC' },
   { title: 'Samsung Galaxy S25 256GB Navy', extracted_price: 70000, source: 'Some Shop', link: 'javascript:alert(1)' },
+  { title: 'Samsung Galaxy S25 256GB', extracted_price: 52000, source: 'Cashify', link: 'https://www.cashify.in/s25-256' },
+  { title: 'Samsung Galaxy S25 256GB Renewed', extracted_price: 55000, source: 'Amazon.in', link: 'https://www.amazon.in/dp/B0EEEEEEEE' },
+  { title: 'Samsung Galaxy S25 256GB pre-owned', extracted_price: 48000, source: 'Random Phones', link: 'https://example.test/rp' },
 ] };
 const US = { shopping_results: [
   { title: 'Samsung Galaxy S25 256GB Navy', extracted_price: 799.99, source: 'Best Buy', link: 'https://www.bestbuy.com/s25' },
@@ -32,7 +35,7 @@ const mockSerp = (failAE = true) => async (url) => {
 
 test('parser: keeps valid listings, drops bad links, never treats missing shipping as free', () => {
   const l = parseSerp(IN, 'IN', 'samsung', 'T');
-  assert.equal(l.length, 5); // javascript: link dropped
+  assert.equal(l.length, 8); // javascript: link dropped
   const croma = l.find((x) => x.retailerName === 'Croma'), amazon = l.find((x) => x.retailerName === 'Amazon.in');
   assert.deepEqual([croma.shippingKnown, amazon.shippingKnown, amazon.currency, amazon.source], [true, false, 'INR', 'live']);
   assert.equal(l.find((x) => x.retailerName === 'Samsung').sellerType, 'brand_official');
@@ -41,7 +44,7 @@ test('parser: keeps valid listings, drops bad links, never treats missing shippi
 
 test('adapter: one call per market, key sent as a parameter, failures reported per market and never leak the key', async () => {
   const r = await searchSerp('samsung galaxy s25 256GB', ['IN', 'US', 'GB', 'AE'], { SERPAPI_KEY: 'SECRETKEY' }, mockSerp(), () => 'NOW', 'samsung');
-  assert.deepEqual(r.coverage.map((c) => [c.market, c.ok, c.count]), [['IN', true, 5], ['US', true, 2], ['GB', true, 1], ['AE', false, 0]]);
+  assert.deepEqual(r.coverage.map((c) => [c.market, c.ok, c.count]), [['IN', true, 8], ['US', true, 2], ['GB', true, 1], ['AE', false, 0]]);
   assert.match(r.coverage[3].error, /plan limit/); assert.ok(!JSON.stringify(r).includes('SECRETKEY'));
   const down = await searchSerp('x', ['IN'], { SERPAPI_KEY: 'SECRETKEY' }, async () => { throw new Error('boom https://serpapi.com/?api_key=SECRETKEY'); });
   assert.ok(!JSON.stringify(down).includes('SECRETKEY')); assert.equal(down.coverage[0].ok, false);
@@ -75,6 +78,7 @@ test('end to end: exact model ranked, imports held with a reason, variants kept 
     assert.ok(j.others.every((r) => r.offer.country === 'IN'));
     assert.deepEqual(j.groups.variants.map((v) => v.label).sort(), ['512GB', 'Galaxy S25 Ultra'].sort());
     assert.equal(j.groups.ignored, 1); // the case
+    assert.equal(j.newCount, 5);
     assert.deepEqual(j.coverage.map((c) => c.ok), [true, true, true, false]);
     assert.ok(j.cheaperButHeld === null || j.cheaperButHeld.heldReason);
   } finally { globalThis.fetch = real; }
@@ -118,3 +122,22 @@ test('price history: our own record only, one point a day, nothing drawn before 
 
 import { signToken } from '../lib/plans.js';
 function signAcct(env) { return signToken({ kind: 'acct', email: 'live@x.co', real: true, exp: Date.now() + 1e9 }, env.APP_SECRET || 'landed-demo-insecure-secret'); }
+
+test('refurbished and used are ranked on their own, labelled, and never mixed into the new ranking', async () => {
+  const real = globalThis.fetch; globalThis.fetch = mockSerp();
+  try {
+    const env = { SOURCE_MODE: 'live', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1' };
+    const S = (headers = {}) => route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.41', ...headers }, body: JSON.stringify({ query: 'Samsung Galaxy S25 256GB', dest: 'IN' }) }), env).then((r) => r.json());
+    const j = await S({ authorization: 'Bearer ' + signAcct(env) });
+    assert.equal(j.winner.offer.condition, 'new'); assert.ok([j.winner, ...j.others].every((r) => r.offer.condition === 'new'));
+    assert.deepEqual(Object.keys(j.alt).sort(), ['refurbished', 'used']);
+    assert.equal(j.alt.refurbished.winner.offer.retailerName, 'Cashify'); assert.equal(j.alt.refurbished.winner.offer.condition, 'refurbished');
+    assert.equal(j.alt.refurbished.winner.offer.sellerType, 'resale_platform'); assert.match(j.alt.refurbished.winner.offer.authenticity, /Not verified by Landed/);
+    assert.deepEqual(j.alt.refurbished.others.map((r) => r.offer.retailerName), ['Amazon.in']); // ranked cheapest first inside its own condition
+    assert.equal(j.alt.used.count, 1); assert.equal(j.alt.used.winner, null); // unknown seller: shown, but not a candidate
+    assert.equal(j.cheapestAny.condition, 'refurbished'); assert.equal(j.cheapestAny.retailerName, 'Cashify'); assert.equal(j.cheapestAny.savingVsNew, 20999);
+    assert.equal(j.category, 'phone'); assert.ok(j.specialists.find((x) => x.name === 'Cashify').seen);
+    const anon = await S(); // signed out: counts only, no refurbished or used listings
+    assert.equal(anon.alt, null); assert.deepEqual(anon.altCounts, { refurbished: 2, used: 1 });
+  } finally { globalThis.fetch = real; }
+});

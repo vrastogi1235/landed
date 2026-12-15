@@ -189,7 +189,7 @@ async function loadStatus() {
 
 function renderPlans() {
   const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> once</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button></div>`;
-  $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: every offer ranked, within fair-use limits</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="#top">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
+  $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: ${status.freeSearches} product searches in total, every offer ranked</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="#top">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
   $('#plans').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.plan)));
   $('#refPct').textContent = status.referral.percent;
   if (status.session.active) $('#payMsg').textContent = `Paid access is active on this browser: ${status.plans[status.session.plan].name}.`;
@@ -238,6 +238,12 @@ $('#photo').addEventListener('change', async (e) => {
 });
 $('#confGo').addEventListener('click', () => compare($('#confName').value).catch((x) => err(x.message)));
 
+function showPaywall(msg) {
+  const box = $('#results'); show(box, true);
+  box.innerHTML = `<h2>${esc(msg)}</h2><p class="lede sm">A pass gives you more searches, photo search and every offer ranked, new, refurbished and used. Pick one below.</p><div class="actions"><button class="go" id="seePasses" type="button">See passes</button></div>`;
+  $('#seePasses').addEventListener('click', () => $('#pricing').scrollIntoView({ behavior: 'smooth' }));
+  box.scrollIntoView({ behavior: 'smooth' });
+}
 const fmtGB = (gb) => (gb >= 1024 ? gb / 1024 + 'TB' : gb + 'GB');
 async function compare(query, offers, fresh = false) {
   err(''); lastQuery = query;
@@ -246,9 +252,15 @@ async function compare(query, offers, fresh = false) {
     const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value, fresh });
     track('search', { ms: Math.round(performance.now() - t0), plan, res: j.unavailable ? 'unavailable' : j.noMatch || j.needsVariant ? 'nomatch' : 'ok' });
     render(j, query);
-  } catch (x) { track('search', { ms: Math.round(performance.now() - t0), plan, res: 'error' }); throw x; }
+  } catch (x) {
+    track('search', { ms: Math.round(performance.now() - t0), plan, res: 'error' });
+    if (x.data?.needsPlan) return showPaywall(x.message);
+    throw x;
+  }
 }
 
+const KIND = { refurb_platform: 'Refurbished platform', resale_platform: 'Resale platform', retailer: 'Specialist retailer' };
+const tag = (t, cls) => `<span class="chip ${cls || t}">${esc(t)}</span>`;
 function receipt(row, kind) {
   const o = row.offer, t = row.trust, l = row.landed, L = row.link;
   const stamp = kind === 'held' ? (t.verdict === 'avoid' ? ['HELD', 'no'] : ['UNVERIFIED', 'mid']) : ['CLEARED', 'ok'];
@@ -262,7 +274,8 @@ function receipt(row, kind) {
   const buy = L.ok ? `<a class="buy ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow">${o.source === 'demo' ? 'Sample link (not a real listing)' : o.directLink === false ? 'See listing (opens Google Shopping first)' : 'Go to ' + esc(o.retailerName)}</a><span class="aff-note">${L.affiliate ? esc(L.disclosure) : esc(L.reason)}</span>` : '';
   return `<article class="receipt ${kind}"><span class="stamp ${stamp[1]}">${stamp[0]}</span>
     <div><div class="rh"><span>${esc(o.retailerName)} · from ${esc(o.country)}</span><span>${o.source === 'demo' ? 'DEMO' : o.source === 'user' ? 'YOURS' : o.source === 'live' ? 'LIVE' : 'FEED'}</span></div>
-    <div class="rname">${esc(o.sellerName || o.retailerName)}</div><div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping${o.shippingKnown === false ? ' (not stated)' : ''} · ${esc(asOf)}</div><div class="lines">${lines}</div></div>
+    <div class="tags">${tag(o.condition || 'new')}${o.platformKind ? tag(KIND[o.platformKind] || o.platformKind, 'kind') : ''}</div>
+    <div class="rname">${esc(o.sellerName || o.retailerName)}</div>${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}<div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping${o.shippingKnown === false ? ' (not stated)' : ''} · ${esc(asOf)}</div><div class="lines">${lines}</div></div>
     <div><div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div>${row.heldReason ? `<p class="heldwhy">${esc(row.heldReason)}</p>` : ''}<ul class="why">${why}</ul>${sv}${buy}</div></article>`;
 }
 
@@ -291,6 +304,21 @@ async function share(j) {
 }
 
 // ---------- extra result panels ----------
+function altBlock(j) {
+  if (j.alt) {
+    const note = '<p class="hint">Refurbished and used units are ranked on their own, cheapest first, and are not mixed into the new-unit ranking. They carry no new-unit warranty unless the seller states one: check the grade and the warranty.</p>';
+    const sect = (k, title) => { const a = j.alt[k]; if (!a) return ''; return `<p class="sub">${title} (${a.count}), cheapest first</p><div class="grid">${[a.winner, ...a.others].filter(Boolean).map((r) => receipt(r, '')).join('')}${a.held.map((r) => receipt(r, 'held')).join('')}</div>`; };
+    const out = sect('refurbished', 'Refurbished') + sect('used', 'Used');
+    return out ? note + out : '';
+  }
+  const c = j.altCounts; if (!c || (!c.refurbished && !c.used)) return '';
+  return `<p class="hint">We also found ${c.refurbished ? c.refurbished + ' refurbished' : ''}${c.refurbished && c.used ? ' and ' : ''}${c.used ? c.used + ' used' : ''} listing${c.refurbished + c.used > 1 ? 's' : ''}. Sign in to see them ranked.</p>`;
+}
+function specialistsBlock(j) {
+  if (!j.specialists || !j.specialists.length) return '';
+  const seen = j.specialists.filter((s) => s.seen), not = j.specialists.filter((s) => !s.seen);
+  return `<p class="coverage"><b>Specialist sellers for ${esc(j.category)}:</b> ${seen.length ? 'found in results: ' + seen.map((s) => esc(s.name)).join(', ') + '. ' : 'none appeared in this search. '}${not.length ? 'Not connected yet (no public price feed): ' + not.map((s) => esc(s.name)).join(', ') + '.' : ''}</p>`;
+}
 const chip = (t) => `<span class="chip">${esc(t)}</span>`;
 function metaBlock(j) {
   const a = j.attrs, bits = a ? [a.brand && a.brand[0].toUpperCase() + a.brand.slice(1), a.storageGB && fmtGB(a.storageGB), a.ramGB && a.ramGB + 'GB RAM', a.colours?.[0], ...(a.variants || []), a.network && a.network.toUpperCase()].filter(Boolean) : [];
@@ -335,9 +363,10 @@ function render(j, query) {
   const demo = j.mode === 'demo', cur = j.currency;
   let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : j.mode === 'live' ? 'LIVE PRICES' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><p class="disclaimer">Landed only compares offers. You buy on the seller's own site, the decision is yours, and we do not handle orders, deliveries or disputes. See the <a href="/terms.html">Terms</a>.</p><h2>${esc(j.product.name)}</h2>${metaBlock(j)}`;
   if (j.winner) {
-    h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Fresh searches used today: ${j.usage.used} of ${j.usage.limit}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
-  } else h += `<p class="verdict">No offer passed the trust checklist, so we recommend nothing.</p>`;
+    h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Searches used: ${j.usage.used} of ${j.usage.limit}${j.usage.plan ? ' (' + esc(j.usage.plan) + ')' : ''}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
+  } else h += j.newCount === 0 ? `<p class="verdict">No new units found for this exact version.</p><p class="hint">Refurbished or used options, if any, are below. They are ranked on their own.</p>` : `<p class="verdict">No offer passed the trust checklist, so we recommend nothing.</p>`;
   if (j.bestWithSavings) h += `<div class="warnbox good"><b>With savings it changes:</b> if the coupon or gift card works, ${esc(j.bestWithSavings.offer.retailerName)} drops to ${money(j.bestWithSavings.afterTotal, cur)}, under the ${money(j.winner.afterTotal, cur)} at ${esc(j.winner.offer.retailerName)}. Codes are unverified, so the ranking above ignores them.</div>`;
+  if (j.cheapestAny) h += `<div class="warnbox good"><b>Cheaper if you accept ${esc(j.cheapestAny.condition)}:</b> ${esc(j.cheapestAny.retailerName)} lands at ${money(j.cheapestAny.total, j.cheapestAny.currency)}, ${money(j.cheapestAny.savingVsNew, j.cheapestAny.currency)} under the cheapest new unit. It is not the same product: check the grade and the warranty before you buy.</div>`;
   h += historyBlock(j);
   h += '<div class="grid">' + (j.winner ? receipt(j.winner, 'win') : '') + j.others.map((r) => receipt(r, '')).join('') + '</div>';
   if (j.gated) {
@@ -348,7 +377,7 @@ function render(j, query) {
     if (j.cheaperButHeld) h += `<div class="warnbox"><b>Cheaper, but held back:</b> ${esc(j.cheaperButHeld.offer.retailerName)} lands at ${money(j.cheaperButHeld.landed.total, cur)} and did not clear the checklist. Reasons are on its receipt below.</div>`;
     if (j.held.length) h += `<p class="sub">Held back or unverified</p><div class="grid">${j.held.map((r) => receipt(r, 'held')).join('')}</div>`;
   }
-  h += variantsBlock(j) + coverageBlock(j);
+  h += altBlock(j) + variantsBlock(j) + specialistsBlock(j) + coverageBlock(j);
   box.innerHTML = h; watch(box); box.scrollIntoView({ behavior: 'smooth' });
   $('#refreshBtn')?.addEventListener('click', () => compare(query, undefined, true).catch((x) => err(x.message)));
   if (j.winner) countUp($('#big'), j.winner.landed.total, cur);

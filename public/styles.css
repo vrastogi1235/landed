@@ -255,3 +255,6 @@ dialog h3{font:850 32px/1 var(--display);letter-spacing:-.04em;max-width:10em}di
 .vopt{text-align:left;border:2px solid var(--ink);border-radius:18px;background:#fff;padding:16px;cursor:pointer;font:inherit;transition:transform .2s var(--pop),background-color .15s}.vopt:hover{transform:translateY(-4px);background:var(--sun)}
 .vopt b{display:block;font:900 28px var(--display);letter-spacing:-.03em}.vopt span{font-size:13px;color:var(--mute)}
 .history{margin:22px 0;max-width:560px}.history svg{width:100%;height:auto;color:var(--green);background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px}.history-note{margin-top:14px}
+
+/* condition and seller badges */
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.chip.new{background:var(--green);color:#fff}.chip.refurbished{background:var(--violet);color:#fff}.chip.used{background:var(--amber);color:#fff}.chip.kind{background:var(--sand);color:var(--ink);border:2px solid var(--ink)}
