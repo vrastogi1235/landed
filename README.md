@@ -111,3 +111,7 @@ What I did **not** do: a third-party penetration test, a dependency scan (nothin
 ## Deploy in one click
 
 After you push this repo: **Vercel** `https://vercel.com/new/clone?repository-url=https://github.com/vrastogi1235/landed` or **Netlify** `https://app.netlify.com/start/deploy?repository=https://github.com/vrastogi1235/landed`. Then set the env vars from `.env.example` in the host dashboard. Set `SITE_URL` to your live address.
+
+## Live
+
+Deployed on Vercel (Hobby plan, which is non-commercial only: upgrade before charging real customers): https://landed-wheat.vercel.app . It runs in demo-data mode with test-mode payments until you add keys. `.vercelignore` and `"framework": null` in `vercel.json` stop Vercel treating `server.js` as the app.
