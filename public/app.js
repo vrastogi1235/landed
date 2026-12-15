@@ -5,7 +5,7 @@ const show = (el, on) => (el.hidden = !on);
 const err = (m) => { const e = $('#err'); e.textContent = m || ''; show(e, !!m); };
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)), del: (k) => localStorage.removeItem(k) };
 
-let status = null, user = store.get('landed_user'), lastQuery = '', ownOffers = [];
+let pendingPlan = null, status = null, user = store.get('landed_user'), lastQuery = '', ownOffers = [];
 
 const api = async (name, body, method = 'POST') => {
   const h = { 'content-type': 'application/json' };
@@ -16,6 +16,23 @@ const api = async (name, body, method = 'POST') => {
   if (!r.ok) throw Object.assign(new Error(j.error || 'Request failed'), { data: j, status: r.status });
   return j;
 };
+
+// ---------- referral capture and analytics (aggregate only, respects Do Not Track and an opt-out) ----------
+const REF_RE = /^[A-Z2-7]{8}$/;
+const urlRef = new URLSearchParams(location.search).get('ref');
+if (urlRef && REF_RE.test(urlRef)) localStorage.setItem('landed_ref', urlRef);
+const myRef = () => localStorage.getItem('landed_ref') || undefined;
+const analyticsOn = () => navigator.doNotTrack !== '1' && navigator.globalPrivacyControl !== true && localStorage.getItem('landed_noanalytics') !== '1';
+function track(t, extra = {}) {
+  if (!analyticsOn()) return;
+  const ext = document.referrer && new URL(document.referrer).host !== location.host ? new URL(document.referrer).host : '';
+  fetch('/api/event', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ t, w: innerWidth, rh: ext, utm: new URLSearchParams(location.search).get('utm_source') || '', ref: !!urlRef, ...extra }) }).catch(() => {});
+}
+const paintAnalytics = () => { $('#analyticsToggle').textContent = 'Analytics: ' + (analyticsOn() ? 'on' : 'off'); };
+$('#analyticsToggle').addEventListener('click', (e) => { e.preventDefault(); localStorage.setItem('landed_noanalytics', analyticsOn() ? '1' : '0'); paintAnalytics(); });
+paintAnalytics();
+addEventListener('load', () => setTimeout(() => track('view', { load: Math.round(performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0) }), 0));
 
 // reveal on scroll, staggered in the hero
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.1 });
@@ -54,9 +71,10 @@ function openAuth() {
 }
 async function finishSignIn(body) {
   try {
-    const r = await api('signin', body);
+    const r = await api('signin', { ...body, ref: myRef() });
     user = { token: r.token, ...r.user, verified: r.verified }; store.set('landed_user', user);
-    $('#authDlg').close(); paintAuth(); if (lastQuery) await compare(lastQuery);
+    $('#authDlg').close(); paintAuth(); track('signup'); loadReferral(); if (lastQuery) await compare(lastQuery);
+    if (pendingPlan) { const p = pendingPlan; pendingPlan = null; checkout(p); }
   } catch (e) { $('#authErr').textContent = e.message; show($('#authErr'), true); }
 }
 $('#demoSign').addEventListener('submit', (e) => { e.preventDefault(); finishSignIn({ email: $('#demoEmail').value }); });
@@ -76,20 +94,24 @@ async function loadStatus() {
 }
 
 function renderPlans() {
-  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}"><h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small>${p.interval ? ' / month' : ' once'}</small></div><ul><li>${esc(p.blurb)}</li><li>Everything in Free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">${p.interval ? 'Subscribe (test mode)' : 'Buy (test mode)'}</button></div>`;
-  $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: every offer ranked, with trust reasons</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="#top">Start</a></div>` + card('pass', status.plans.pass, false) + card('pro', status.plans.pro, true);
+  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> once</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy (test mode)</button></div>`;
+  $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: every offer ranked, within fair-use limits</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="#top">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
   $('#plans').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.plan)));
-  if (status.session.active) $('#payMsg').textContent = 'Paid access is active on this browser.';
+  $('#refPct').textContent = status.referral.percent;
+  if (status.session.active) $('#payMsg').textContent = `Paid access is active on this browser: ${status.plans[status.session.plan].name}.`;
 }
 async function checkout(plan) {
+  if (!$('#terms').checked) { $('#payMsg').textContent = 'Please tick the Terms box under the plans first.'; $('#terms').focus(); return; }
+  if (!user) { pendingPlan = plan; $('#payMsg').textContent = 'Sign in first, it takes one click.'; return openAuth(); }
+  track('checkout_start', { plan });
   $('#payMsg').textContent = 'Opening Stripe';
-  try { location.href = (await api('checkout', { plan })).url; }
-  catch (e) { $('#payMsg').textContent = e.message + (e.data?.demo ? ' Add STRIPE_SECRET_KEY (sk_test_) and APP_SECRET to enable it.' : ''); }
+  try { location.href = (await api('checkout', { plan, terms: true, ref: myRef() })).url; }
+  catch (e) { $('#payMsg').textContent = e.message + (e.data?.demo ? ' Payments are not switched on yet.' : ''); }
 }
 async function claimPaid() {
   const id = new URLSearchParams(location.search).get('paid'); if (!id) return;
   history.replaceState(null, '', location.pathname + '#pricing');
-  try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); $('#payMsg').textContent = `Unlocked: ${s.plan} until ${new Date(s.exp).toLocaleDateString()}. Test payment, no money moved.`; }
+  try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}. Test payment, no money moved.`; }
   catch (e) { $('#payMsg').textContent = e.message; }
 }
 
@@ -121,8 +143,12 @@ $('#confGo').addEventListener('click', () => compare($('#confName').value).catch
 
 async function compare(query, offers) {
   err(''); lastQuery = query;
-  const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value });
-  render(j, query);
+  const t0 = performance.now(), plan = status?.session?.active ? status.session.plan : 'free';
+  try {
+    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value });
+    track('search', { ms: Math.round(performance.now() - t0), plan, res: j.unavailable ? 'unavailable' : j.noMatch ? 'nomatch' : 'ok' });
+    render(j, query);
+  } catch (x) { track('search', { ms: Math.round(performance.now() - t0), plan, res: 'error' }); throw x; }
 }
 
 function receipt(row, kind) {
@@ -170,7 +196,7 @@ function render(j, query) {
   if (j.unavailable) { box.innerHTML = `<h2>Live prices are not connected yet</h2><p class="lede sm">We will not make up numbers. Add the offers you found (link, price, shipping, seller details) in the box below and you get the full landed-cost and trust check on real data.</p>`; $('#ownBox').open = true; return $('#ownBox').scrollIntoView({ behavior: 'smooth' }); }
   if (j.noMatch) { box.innerHTML = `<p class="verdict">No match for "${esc(query)}".</p><p class="mute">${esc(j.label)}</p>${j.catalog ? `<p>The demo catalog only has: ${j.catalog.map(esc).join(', ')}.</p>` : '<p>Nothing in your source matched. Try a shorter name.</p>'}`; return box.scrollIntoView({ behavior: 'smooth' }); }
   const demo = j.mode === 'demo', cur = j.currency;
-  let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><h2>${esc(j.product.name)}</h2>`;
+  let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><p class="disclaimer">Landed only compares offers. You buy on the seller's own site, the decision is yours, and we do not handle orders, deliveries or disputes. See the <a href="/terms.html">Terms</a>.</p><h2>${esc(j.product.name)}</h2>`;
   if (j.winner) {
     h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Fresh searches used today: ${j.usage.used} of ${j.usage.limit}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
   } else h += `<p class="verdict">No offer passed the trust checklist, so we recommend nothing.</p>`;
@@ -202,15 +228,23 @@ $('#affForm').addEventListener('submit', async (e) => {
   try { const r = await api('affiliate', { url: $('#affUrl').value }); out.innerHTML = `<b>${r.affiliate ? 'Link ready' : 'Plain link, no commission'}</b><code>${esc(r.url)}</code>${esc(r.reason)}${r.disclosure ? `<br><i>${esc(r.disclosure)}</i>` : ''}`; }
   catch (x) { out.textContent = x.message; }
 });
-$('#inviteLink').value = location.origin + '/?ref=invite';
+async function loadReferral() {
+  if (!user?.verified || !status?.referral?.enabled) { $('#refStats').textContent = status?.referral?.enabled ? 'Sign in with Google to get your link.' : 'Referral rewards switch on once verified sign-in is set up.'; return; }
+  try {
+    const r = await api('referral', null, 'GET');
+    $('#inviteLink').value = r.link;
+    $('#refStats').textContent = `${r.joins} joined, ${r.orders} bought, credit tracked: $${(r.creditCents / 100).toFixed(2)}. ${r.payout}`;
+  } catch (e) { $('#refStats').textContent = e.message; }
+}
 $('#inviteBtn').addEventListener('click', async () => {
-  const text = 'Landed shows the real price of a product across countries, with shipping, duty and a trust check. Free to try:';
-  try { if (navigator.share) return await navigator.share({ title: 'Landed', text, url: $('#inviteLink').value }); } catch { return; }
-  await navigator.clipboard.writeText(`${text} ${$('#inviteLink').value}`); $('#inviteBtn').textContent = 'Copied';
+  const link = $('#inviteLink').value; if (!link) return openAuth();
+  const text = 'Landed finds the real price of a product across countries, with shipping, duty and a trust check. Try it:';
+  try { if (navigator.share) return await navigator.share({ title: 'Landed', text, url: link }); } catch { return; }
+  await navigator.clipboard.writeText(`${text} ${link}`); $('#inviteBtn').textContent = 'Copied';
 });
 
 // open a shared link straight into a result
-loadStatus().then(claimPaid).then(() => {
+loadStatus().then(claimPaid).then(loadReferral).then(() => {
   const p = new URLSearchParams(location.search), q = p.get('q');
   if (p.get('to') && GUESS[p.get('to')]) $('#dest').value = p.get('to');
   if (q) { $('#q').value = q; resolveInput({ type: 'name', value: q }); }

@@ -22,8 +22,10 @@ test('vercel.json and netlify.toml serve the same headers as the code', () => {
 });
 
 test('the page ships no inline script or handler that the CSP would block or that signals XSS risk', () => {
-  const html = readFileSync('public/index.html', 'utf8');
-  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html)); assert.ok(!/\son\w+\s*=/.test(html));
+  for (const f of ['index', 'terms', 'privacy', 'admin']) {
+    const html = readFileSync(`public/${f}.html`, 'utf8');
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), f); assert.ok(!/\son\w+\s*=/.test(html), f);
+  }
 });
 
 test('oversized and malformed bodies are rejected without leaking internals', async () => {
@@ -53,10 +55,15 @@ test('forged, tampered, expired and cross-purpose tokens get nothing', async () 
   assert.equal(verifyToken(signToken({ exp: 1 }, 's'), 's'), null);
 });
 
-test('paid features and payments fail closed without keys, and refuse live Stripe keys', async () => {
+const acctTok = (secret = 's', real = true, email = 'a@x.co') => signToken({ kind: 'acct', email, real, exp: Date.now() + 1e9 }, secret);
+
+test('paid features and payments fail closed without keys, accounts or consent, and refuse live Stripe keys', async () => {
   assert.equal((await post('resolve', { type: 'image', image: { mime: 'image/jpeg', data: 'aa' } }, { ANTHROPIC_API_KEY: 'k' })).status, 402);
-  assert.equal((await post('checkout', { plan: 'pro' }, {})).status, 503);
-  const live = await post('checkout', { plan: 'pro' }, { STRIPE_SECRET_KEY: 'sk_live_abc', APP_SECRET: 's' });
+  const env = { APP_SECRET: 's' }, h = { authorization: 'Bearer ' + acctTok() };
+  assert.equal((await post('checkout', { plan: 'week', terms: true }, env)).status, 401); // must be signed in
+  assert.equal((await post('checkout', { plan: 'week', terms: true }, env, h)).status, 503); // no key
+  assert.equal((await post('checkout', { plan: 'week' }, { ...env, STRIPE_SECRET_KEY: 'sk_test_x' }, h)).status, 400); // no terms
+  const live = await post('checkout', { plan: 'week', terms: true }, { ...env, STRIPE_SECRET_KEY: 'sk_live_abc' }, h);
   assert.equal(live.status, 503); assert.match((await live.json()).error, /test/i);
   const s = await route(new Request('http://x/api/session?id=cs_live_123'), { STRIPE_SECRET_KEY: 'sk_test_x' });
   assert.equal(s.status, 400);

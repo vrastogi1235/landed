@@ -14,7 +14,7 @@
 <div class="grain" aria-hidden="true"></div>
 <header class="top">
   <a class="mark" href="#top" aria-label="Landed home">Landed<i>.</i></a>
-  <nav><a href="#how">How it works</a><a href="#pricing">Plans</a><a href="#invite">Invite</a></nav>
+  <nav><a href="#works">How it works</a><a href="#pricing">Plans</a><a href="#earn">Earn</a></nav>
   <span id="mode" class="pill" role="status">checking</span>
   <button id="authBtn" class="ghost" type="button">Sign in</button>
 </header>
@@ -24,7 +24,7 @@
   <div class="hero-copy">
     <p class="kicker r">Cross-border price intelligence</p>
     <h1 class="r">The real price of anything, <em>anywhere.</em></h1>
-    <p class="lede r">Paste a link or name a product. We line up offers from different countries, add shipping, duty, tax and exchange rate, and tell you who is safe to buy from.</p>
+    <p class="lede r">Find the product you want at the lowest legitimate price, wherever it is sold in the world. Landed compares what it really costs to get it to your door, including shipping, import duty, tax and currency, across brand sites, factory outlets and authorised retailers, and shows you who is safe to buy from.</p>
 
     <p id="ratingBadge" class="rating r" hidden></p>
 
@@ -61,10 +61,22 @@
 
 <section id="results" class="results" hidden aria-live="polite"></section>
 
-<section class="trio r">
-  <div><b>01</b><h3>Landed, then coupons</h3><p>Price, shipping, import duty, tax and your card's forex fee at one dated rate. Then we show coupons and discounted gift cards that apply, as a separate line, because codes can fail.</p></div>
-  <div><b>02</b><h3>Trust you can inspect</h3><p>Six visible checks per seller. If we do not know something it says unknown. It never gets quietly scored as fine.</p></div>
-  <div><b>03</b><h3>Nobody pays to rank higher</h3><p>Some links earn us a commission. The order of results ignores that completely, and a test in the repo checks it.</p></div>
+<section id="works" class="works r">
+  <h2>From "I want this" to the cheapest safe way to get it</h2>
+  <div class="steps">
+    <div><b>1</b><h3>Tell us what you want</h3><p>Paste a product link, type its name, or snap a photo. Pick the country you want it delivered to.</p></div>
+    <div><b>2</b><h3>We compare the full cost</h3><p>Price, shipping, import duty, tax and your card's forex fee, at one dated exchange rate. Estimates are labelled as estimates. Coupons and discounted gift cards are shown separately because codes can fail.</p></div>
+    <div><b>3</b><h3>You see who to trust, and why</h3><p>Each seller gets a visible checklist. Then you decide and buy on the seller's own site. Nobody pays to rank higher.</p></div>
+  </div>
+  <h3 class="where">The kinds of seller we compare</h3>
+  <ul class="tiers">
+    <li><b>Original brand sites</b><span>Highest trust: the maker sells it.</span></li>
+    <li><b>Brand factory outlets</b><span>Often cheaper. Checked for returns and warranty.</span></li>
+    <li><b>Authorised retailers</b><span>Licensed to sell the brand.</span></li>
+    <li><b>Marketplace sellers</b><span>Checked for buyer protection and ratings.</span></li>
+    <li><b>Gray-market resellers</b><span>Held back at any price.</span></li>
+  </ul>
+  <p class="mute">Live price feeds from these sellers are being connected. Until then you can enter offers you found and get the full check on real data. We find and compare. We do not ship, sell or handle your order.</p>
 </section>
 
 <section class="own r">
@@ -77,7 +89,7 @@
       <label>Price<input name="price" type="number" step="0.01" min="0.01" required></label>
       <label>Currency<select name="currency"><option>INR</option><option>USD</option><option>GBP</option><option>EUR</option><option>AED</option></select></label>
       <label>Shipping to me<input name="shipping" type="number" step="0.01" min="0" value="0"></label>
-      <label>Seller type<select name="sellerType"><option value="">Not sure</option><option value="brand_official">The brand itself</option><option value="authorised_retailer">Authorised retailer</option><option value="marketplace_first_party">Marketplace sells it</option><option value="marketplace_third_party">Third party on marketplace</option><option value="gray_market">Gray market or unknown reseller</option></select></label>
+      <label>Seller type<select name="sellerType"><option value="">Not sure</option><option value="brand_official">The brand itself</option><option value="factory_outlet">Brand factory outlet</option><option value="authorised_retailer">Authorised retailer</option><option value="marketplace_first_party">Marketplace sells it</option><option value="marketplace_third_party">Third party on marketplace</option><option value="gray_market">Gray market or unknown reseller</option></select></label>
       <label>Return days<input name="returnDays" type="number" min="0" placeholder="blank if unknown"></label>
       <label>Warranty valid in my country?<select name="warrantyValidInDest"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
       <label>Buyer protection?<select name="buyerProtection"><option value="">Not sure</option><option value="true">Yes</option><option value="false">No</option></select></label>
@@ -104,16 +116,18 @@
   </div>
 </section>
 
-<section id="invite" class="invite r">
-  <h2>Know someone who overpays online?</h2>
-  <p class="lede sm">Send them Landed. The link checker is free for everyone, and it takes ten seconds.</p>
-  <div class="invite-row"><input id="inviteLink" readonly aria-label="Invite link"><button class="go sm" id="inviteBtn" type="button">Copy invite</button></div>
+<section id="earn" class="invite r">
+  <h2>Share Landed, earn when friends buy</h2>
+  <p class="lede sm">Get a personal link. When someone joins through it and then buys a pass, you earn a credit of <b id="refPct">20</b>% of their first order. Joining alone earns nothing. Credits are tracked on the site and paid out manually. <a href="/terms.html#7">Read the rules</a>.</p>
+  <div id="refBox" class="invite-row"><input id="inviteLink" readonly aria-label="Your referral link" placeholder="Sign in with Google to get your link"><button class="go sm" id="inviteBtn" type="button">Copy link</button></div>
+  <p id="refStats" class="hint"></p>
 </section>
 
 <section id="pricing" class="pricing r">
   <h2>Plans</h2>
-  <p class="lede sm">Checking a link is free, no account. Create a free account to see every offer ranked. Photo search costs real model calls, so it sits behind a plan. <b id="payNote"></b></p>
+  <p class="lede sm">Checking a link is free, no account. A free account shows every offer ranked, within fair-use limits. Passes give you more searches and photo search. Passes are not unlimited, do not renew, and need a free account. <b id="payNote"></b></p>
   <div class="plans" id="plans"></div>
+  <label class="consent"><input type="checkbox" id="terms"> I have read the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>. I understand Landed only compares offers, purchases happen on other sites, and buying is my own decision.</label>
   <p id="payMsg" class="hint"></p>
 </section>
 
@@ -130,7 +144,7 @@
   <p>Every result names where its prices came from. Offers you type in yourself are marked <b>YOURS</b>. We never invent prices, sellers, ratings or reviews, and the star rating at the top appears only when real signed-in users have rated the site.</p>
 </section>
 </main>
-<footer class="foot">Landed. Duty and tax are estimates. Check customs rules and the seller before you buy. Payments run in Stripe test mode.</footer>
+<footer class="foot"><p>Landed only compares offers. We are not the seller and we do not handle orders, deliveries, returns or disputes. Buying is your decision and your responsibility. Duty and tax are estimates.</p><p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#" id="analyticsToggle">Analytics: on</a> · Payments run in Stripe test mode.</p></footer>
 
 <dialog id="authDlg">
   <form method="dialog"><button class="x" aria-label="Close">×</button></form>
