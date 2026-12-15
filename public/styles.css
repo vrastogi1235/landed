@@ -237,3 +237,11 @@ dialog h3{font:850 32px/1 var(--display);letter-spacing:-.04em;max-width:10em}di
   .r,.lines div,.stamp,.story .w{opacity:1!important;transform:none!important}.stamp{transform:rotate(-9deg)!important}.crit i{transform:scaleX(1)!important}
   .band-track{transform:none}
 }
+
+/* faq */
+.faq-list{max-width:860px;margin-top:24px;display:grid;gap:12px}
+.faq details{border:2px solid var(--ink);border-radius:20px;background:var(--paper);padding:4px 22px;transition:transform .25s var(--pop)}.faq details:hover{transform:translateY(-3px)}
+.faq details[open]{background:var(--sun)}
+.faq summary{cursor:pointer;font:800 19px var(--display);letter-spacing:-.02em;padding:16px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";font:900 26px/1 var(--display);transition:transform .25s var(--out)}
+.faq details[open] summary::after{transform:rotate(45deg)}.faq details p{margin:0 0 18px;max-width:46em}.faq a{text-decoration:underline}
