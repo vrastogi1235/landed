@@ -91,3 +91,17 @@ test('currency comes from the price text; ambiguous prices are skipped, never mi
   const l = parseSerp({ shopping_results: [{ title: 'a', extracted_price: 531, price: '$531', source: 'X', link: 'https://x.test' }, { title: 'b', extracted_price: 500, price: '₹500', source: 'Y', link: 'https://y.test' }] }, 'IN', null, 'T');
   assert.deepEqual(l.map((x) => [x.price, x.currency]), [[500, 'INR']]);
 });
+
+import { compareOffers } from '../lib/compare.js';
+test('a price far below its peers cannot win unless the seller is established; earbuds are not phones', () => {
+  const R = { USD: 1, INR: 100, EUR: 0.9, GBP: 0.8, AED: 3.67 };
+  const base = { url: 'https://s.test/p', country: 'US', currency: 'USD', shipping: 0, shippingKnown: true, returnDays: null, buyerProtection: true, warrantyValidInDest: true, rating: null, shipsToDest: true };
+  const offers = [250, 255, 260, 265, 270].map((p, i) => ({ ...base, id: 'n' + i, price: p, retailerName: 'Shop ' + i, sellerType: 'authorised_retailer' }))
+    .concat([{ ...base, id: 'low-mkt', price: 119, retailerName: 'Marketplace seller', sellerType: 'marketplace_unverified' }, { ...base, id: 'low-brand', price: 119, retailerName: 'Brand store', sellerType: 'brand_official' }]);
+  const r = compareOffers(offers, 'US', R);
+  assert.equal(r.winner.offer.id, 'low-brand'); // an established seller keeps its sale price
+  const held = r.held.find((x) => x.offer.id === 'low-mkt');
+  assert.ok(held && /typical price/.test(held.heldReason)); assert.ok(!r.others.some((x) => x.offer.id === 'low-mkt'));
+  assert.equal(compareOffers(offers.slice(0, 4), 'US', R).winner.offer.id, 'n0'); // too few peers to call anything an outlier
+  assert.equal(parseProduct('Xiaomi Redmi Buds 5').category, 'other'); assert.equal(parseProduct('Redmi Note 13 128GB').category, 'phone');
+});
