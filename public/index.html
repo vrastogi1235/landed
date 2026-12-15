@@ -49,19 +49,46 @@
   </div>
 
   <div class="mascot r" aria-hidden="true">
-    <svg viewBox="0 0 420 460" role="img">
-      <g class="route-line"><path d="M20 400 C 90 330, 40 250, 120 210" /></g>
-      <g class="flag f1"><path d="M30 392 v-62" /><path d="M30 330 h38 l-10 12 10 12 h-38z" /></g>
-      <ellipse class="shadow" cx="210" cy="428" rx="98" ry="14" />
-      <g class="box">
-        <g class="legs"><path d="M165 380 v36 h-22" /><path d="M255 380 v36 h22" /></g>
-        <g class="arm-l"><path d="M112 262 C 70 272, 62 308, 84 326" /></g>
-        <g class="arm-r"><path d="M308 262 C 350 232, 372 210, 372 178" /><circle cx="372" cy="170" r="12" /></g>
-        <rect class="body" x="112" y="190" width="196" height="196" rx="20" />
-        <path class="tape" d="M210 190 v64 M174 190 v28 M246 190 v28" />
-        <g class="face"><circle class="eye" cx="172" cy="300" r="12" /><circle class="eye e2" cx="248" cy="300" r="12" /><path class="smile" d="M180 338 q30 26 60 0" /><path class="blush" d="M142 324 h20 M258 324 h20" /></g>
+    <svg viewBox="0 0 420 470" role="img">
+      <defs><clipPath id="headclip"><ellipse cx="210" cy="180" rx="98" ry="86" /></clipPath></defs>
+      <ellipse class="shadow" cx="210" cy="448" rx="120" ry="14" />
+
+      <g class="parcel"><rect x="36" y="400" width="84" height="52" rx="9" /><path class="tape" d="M78 400 v52" /><path d="M52 420 h18" /></g>
+
+      <g class="tail"><path class="outline" d="M290 384 C 338 388, 362 346, 346 304" /><path class="fill-tan" d="M290 384 C 338 388, 362 346, 346 304" /></g>
+
+      <path class="fur" d="M128 336 C 126 270, 294 270, 292 336 C 296 408, 272 446, 210 446 C 148 446, 124 408, 128 336 Z" />
+      <path class="tan-patch" d="M258 300 C 292 306, 300 360, 286 392 C 270 380, 258 340, 258 300 Z" />
+      <ellipse class="fur" cx="170" cy="444" rx="32" ry="16" />
+      <ellipse class="fur" cx="250" cy="444" rx="32" ry="16" />
+      <path class="toes" d="M160 438 v8 M176 440 v8 M240 440 v8 M256 438 v8" />
+
+      <g class="collar"><path class="red" d="M146 270 Q210 300 274 270 L274 294 Q210 326 146 294 Z" />
+        <path class="tag-line" d="M210 316 v14" /><g class="tag"><circle cx="210" cy="348" r="24" /><path class="check" d="M199 348 l8 9 16 -18" /></g></g>
+
+      <g class="head">
+        <ellipse class="fur" cx="210" cy="180" rx="98" ry="86" />
+        <g clip-path="url(#headclip)"><ellipse class="tan-patch" cx="150" cy="150" rx="52" ry="46" transform="rotate(-18 150 150)" /></g>
+        <ellipse class="head-outline" cx="210" cy="180" rx="98" ry="86" />
+        <ellipse class="blush" cx="138" cy="222" rx="16" ry="10" /><ellipse class="blush" cx="282" cy="222" rx="16" ry="10" />
+        <g class="brows"><path d="M146 138 q24 -16 46 0" /><path d="M228 138 q24 -16 46 0" /></g>
+        <g class="eyes"><ellipse class="eye" cx="170" cy="172" rx="13" ry="16" /><ellipse class="eye" cx="250" cy="172" rx="13" ry="16" />
+          <circle class="shine" cx="165" cy="165" r="4.5" /><circle class="shine" cx="245" cy="165" r="4.5" /></g>
+        <ellipse class="muzzle" cx="210" cy="228" rx="56" ry="42" />
+        <path class="nose" d="M184 204 Q210 192 236 204 Q234 228 210 232 Q186 228 184 204 Z" /><ellipse class="nose-shine" cx="198" cy="205" rx="8" ry="3.5" />
+        <path class="mouth" d="M210 232 v10 M176 240 Q193 258 210 244 Q227 258 244 240" />
+        <path class="tongue" d="M198 250 Q210 290 222 250 Z" />
       </g>
-      <g class="bubble"><path d="M250 26 h128 a22 22 0 0 1 22 22 v22 a22 22 0 0 1 -22 22 h-60 l-26 24 v-24 h-42 a22 22 0 0 1 -22 -22 v-22 a22 22 0 0 1 22 -22z" /><text x="312" y="68">Landed!</text></g>
+
+      <g class="ear ear-l"><path d="M130 116 C 86 118, 62 192, 90 270 C 100 296, 134 290, 140 262 C 150 224, 150 172, 154 128 Z" /></g>
+      <g class="ear ear-r"><path d="M290 116 C 334 118, 358 192, 330 270 C 320 296, 286 290, 280 262 C 270 224, 270 172, 266 128 Z" /></g>
+
+      <g class="lens-arm"><path class="outline" d="M278 326 Q326 316 338 262" /><path class="fill-fur" d="M278 326 Q326 316 338 262" />
+        <g class="magnifier"><path class="handle-o" d="M340 258 L354 196" /><path class="handle" d="M340 258 L354 196" />
+          <circle class="glass" cx="364" cy="142" r="48" /><path class="glint" d="M338 128 q10 -22 32 -26" /><text x="364" y="158">%</text>
+          <ellipse class="fur" cx="340" cy="262" rx="19" ry="17" /></g></g>
+
+      <g class="bubble"><path d="M18 30 h138 a22 22 0 0 1 22 22 v22 a22 22 0 0 1 -22 22 h-68 l-30 28 v-28 h-40 a22 22 0 0 1 -22 -22 v-22 a22 22 0 0 1 22 -22z" /><text x="87" y="73">Found it!</text></g>
     </svg>
   </div>
 </section>

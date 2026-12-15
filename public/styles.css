@@ -54,27 +54,39 @@ h3{font-weight:800;font-size:22px;letter-spacing:-.02em}
 .recent{margin:10px 6px 2px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:500}
 .recent button{background:#fff;border:2px solid var(--ink);border-radius:99px;padding:2px 12px;font:600 13px var(--body);cursor:pointer}.recent .clear{border:0;background:0;text-decoration:underline}
 
-/* mascot (original artwork) */
-.mascot svg{width:100%;height:auto;max-width:460px;margin:0 auto;display:block;overflow:visible}
+/* mascot: Detective Beagle (original artwork) */
+.mascot svg{width:100%;height:auto;max-width:480px;margin:0 auto;display:block;overflow:visible}
 .mascot *{stroke-linecap:round;stroke-linejoin:round}
 .mascot path,.mascot rect,.mascot circle,.mascot ellipse{stroke:var(--ink);stroke-width:5}
-.mascot .body{fill:#E7A957}.mascot .tape{fill:none;stroke:#F6DDA8;stroke-width:12}.mascot .eye{fill:var(--ink);stroke:none}.mascot .smile{fill:none}.mascot .blush{stroke:var(--coral);stroke-width:7}
-.mascot .arm-l,.mascot .arm-r,.mascot .legs,.mascot .route-line,.mascot .flag{fill:none}.mascot .arm-r circle{fill:#E7A957}
-.mascot .shadow{fill:rgba(21,16,12,.22);stroke:none}
-.mascot .route-line path{stroke-dasharray:3 14;stroke-width:5;animation:dash 6s linear infinite}
-.mascot .flag path:last-child{fill:var(--coral)}.mascot .f2 path:last-child{fill:#fff}
+.mascot .fur,.mascot .fill-fur{fill:#FFFDF6}.mascot .fill-tan{stroke:#C9782E;stroke-width:15;fill:none}.mascot .outline{stroke:var(--ink);stroke-width:26;fill:none}.mascot .fill-fur{stroke:#FFFDF6;stroke-width:16;fill:none}
+.mascot .tan-patch{fill:#C9782E}.mascot .head-outline{fill:none}.mascot .toes{fill:none;stroke-width:4}
+.mascot .ear path{fill:#C9782E}.mascot .shadow{fill:rgba(21,16,12,.22);stroke:none}
+.mascot .red{fill:#E2402A}.mascot .tag circle{fill:#fff}.mascot .check{fill:none;stroke:var(--green);stroke-width:9}.mascot .tag-line{fill:none;stroke-width:4}
+.mascot .blush{fill:var(--coral);stroke:none;opacity:.55}.mascot .brows path{fill:none;stroke-width:6}
+.mascot .eye{fill:var(--ink);stroke:none}.mascot .shine{fill:#fff;stroke:none}
+.mascot .muzzle{fill:#FFF0D6}.mascot .nose{fill:var(--ink)}.mascot .nose-shine{fill:#fff;stroke:none;opacity:.8}.mascot .mouth{fill:none}.mascot .tongue{fill:#FF7A8A;stroke-width:4}
+.mascot .parcel rect{fill:#E7A957}.mascot .parcel .tape{stroke:#F6DDA8;stroke-width:11;fill:none}.mascot .parcel path:last-child{fill:none;stroke-width:4}
+.mascot .handle-o{stroke:var(--ink);stroke-width:18;fill:none}.mascot .handle{stroke:#8A5A2B;stroke-width:9;fill:none}
+.mascot .glass{fill:rgba(255,255,255,.7)}.mascot .glint{fill:none;stroke:#fff;stroke-width:6;opacity:.95}.mascot .magnifier text{font:900 56px var(--display);fill:var(--coral);text-anchor:middle;stroke:none}
 .mascot .bubble path{fill:#fff}.mascot .bubble text{font:900 26px var(--display);fill:var(--ink);text-anchor:middle;stroke:none}
-.mascot .box{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
-.mascot .shadow{animation:shade 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.mascot .arm-r{animation:wave 2.4s ease-in-out infinite;transform-origin:308px 262px}
-.mascot .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
-.mascot .bubble{animation:pop .7s var(--pop) .9s both,float 4s ease-in-out 1.6s infinite;transform-origin:310px 100px}
-.mascot .flag{animation:flag 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}.mascot .f2{animation-delay:-1.5s}
-@keyframes bob{50%{transform:translateY(-12px)}}@keyframes shade{50%{transform:scaleX(.9);opacity:.7}}
-@keyframes wave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+.mascot .head{animation:nod 3.6s ease-in-out infinite;transform-origin:210px 270px}
+.mascot .ear-l{animation:ear 3.6s ease-in-out infinite;transform-origin:134px 122px}.mascot .ear-r{animation:ear2 3.6s ease-in-out infinite;transform-origin:286px 122px}
+.mascot .tail{animation:wag .5s ease-in-out infinite alternate;transform-origin:290px 384px}
+.mascot .magnifier{animation:sway 3.2s ease-in-out infinite;transform-origin:340px 262px}
+.mascot .eyes{animation:blink 5s infinite;transform-origin:210px 172px}
+.mascot .brows{animation:brow 5s ease-in-out infinite}
+.mascot .tongue{animation:pant .9s ease-in-out infinite;transform-origin:210px 250px}
+.mascot .shadow{animation:shade 3.6s ease-in-out infinite;transform-origin:210px 448px}
+.mascot .bubble{animation:pop .7s var(--pop) .8s both,float 4s ease-in-out 1.6s infinite;transform-origin:90px 120px}
+@keyframes nod{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(2deg) translateY(-3px)}}
+@keyframes ear{0%,100%{transform:rotate(1deg)}50%{transform:rotate(-5deg)}}@keyframes ear2{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(5deg)}}
+@keyframes wag{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes brow{0%,60%,100%{transform:translateY(0)}70%,80%{transform:translateY(-6px)}}
+@keyframes pant{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.18)}}
+@keyframes shade{50%{transform:scaleX(.94);opacity:.75}}
 @keyframes pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}@keyframes float{50%{transform:translateY(-6px)}}
-@keyframes flag{50%{transform:rotate(3deg)}}@keyframes dash{to{stroke-dashoffset:-34}}
 
 /* scrolling band */
 .band{background:var(--ink);color:var(--sun);overflow:hidden;border-block:2px solid var(--ink);padding:14px 0}
