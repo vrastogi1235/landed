@@ -141,3 +141,11 @@ test('refurbished and used are ranked on their own, labelled, and never mixed in
     assert.equal(anon.alt, null); assert.deepEqual(anon.altCounts, { refurbished: 2, used: 1 });
   } finally { globalThis.fetch = real; }
 });
+
+import { pickSource } from '../lib/sources.js';
+test('adding the search API key is enough to go live, with no second setting', () => {
+  assert.equal(pickSource({ SOURCE_MODE: 'none', SERPAPI_KEY: 'k' }).id, 'live');
+  assert.equal(pickSource({ SERPAPI_KEY: 'k' }).id, 'live');
+  assert.equal(pickSource({ SOURCE_MODE: 'none' }).id, 'none');
+  assert.equal(pickSource({ SOURCE_MODE: 'demo', SERPAPI_KEY: 'k' }).id, 'demo'); // an explicit choice still wins
+});
