@@ -11,7 +11,7 @@ import { recordPaidCalls, paidReport } from '../lib/analytics.js';
 import { signToken } from '../lib/plans.js';
 
 const KEY = 'fake-ops-serp-key-not-real';
-const ENV = { SOURCE_MODE: 'live', SERPAPI_KEY: KEY, LIVE_ALLOW_MEMORY: '1', APP_SECRET: 'fake-ops-app-secret-not-real', ADMIN_TOKEN: 'fake-ops-admin-token-long',
+const ENV = { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: KEY, LIVE_ALLOW_MEMORY: '1', APP_SECRET: 'fake-ops-app-secret-not-real', ADMIN_TOKEN: 'fake-ops-admin-token-long',
   FREE_ACCOUNT_SEARCHES: '100000', FREE_ACCOUNT_IP_DAILY: '100000', FREE_DAILY_SEARCHES: '100000', ACCOUNT_DAILY_SEARCHES: '100000', MAX_FRESH_PER_MONTH: '100000' };
 
 const ok = (j) => ({ ok: true, status: 200, json: async () => j });

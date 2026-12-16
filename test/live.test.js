@@ -65,7 +65,7 @@ test('inference: local purchase from a known seller carries the local warranty; 
 test('end to end: exact model ranked, imports held with a reason, variants kept separate, no Amazon tag on API prices', async () => {
   const real = globalThis.fetch; globalThis.fetch = mockSerp();
   try {
-    const env = { SOURCE_MODE: 'live', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1', AMAZON_TAG_IN: 'mine-21' };
+    const env = { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1', AMAZON_TAG_IN: 'mine-21' };
     const S = (body) => route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.31', authorization: 'Bearer ' + signAcct(env) }, body: JSON.stringify(body) }), env);
     const res = await S({ query: 'Samsung Galaxy S25 256GB Navy', dest: 'IN' });
     assert.equal(res.status, 200);
@@ -87,7 +87,7 @@ test('end to end: exact model ranked, imports held with a reason, variants kept 
 test('no storage given: asks which size and never mixes prices; unknown product says exactly what was and was not found', async () => {
   const real = globalThis.fetch; globalThis.fetch = mockSerp();
   try {
-    const env = { SOURCE_MODE: 'live', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1' };
+    const env = { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1' };
     const go = (q) => route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.32' }, body: JSON.stringify({ query: q, dest: 'IN' }) }), env).then((r) => r.json());
     const v = await go('Samsung Galaxy S25');
     assert.equal(v.needsVariant, true); assert.deepEqual(v.options.map((o) => o.label), ['256GB', '512GB']);
@@ -102,7 +102,7 @@ test('no storage given: asks which size and never mixes prices; unknown product 
 });
 
 test('a paid source refuses to run without a shared store unless the owner explicitly accepts that', async () => {
-  const r = await route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.33' }, body: JSON.stringify({ query: 'Samsung Galaxy S25 256GB', dest: 'IN' }) }), { SOURCE_MODE: 'live', SERPAPI_KEY: 'k' });
+  const r = await route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.33' }, body: JSON.stringify({ query: 'Samsung Galaxy S25 256GB', dest: 'IN' }) }), { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'k' });
   assert.equal(r.status, 503);
   assert.equal((await route(new Request('http://x/api/compare', { method: 'POST', body: JSON.stringify({ query: 'x', dest: 'IN' }) }), { SOURCE_MODE: 'live' })).status, 501); // no key at all
 });
@@ -126,7 +126,7 @@ function signAcct(env) { return signToken({ kind: 'acct', email: 'live@x.co', re
 test('refurbished and used are ranked on their own, labelled, and never mixed into the new ranking', async () => {
   const real = globalThis.fetch; globalThis.fetch = mockSerp();
   try {
-    const env = { SOURCE_MODE: 'live', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1' };
+    const env = { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1' };
     const S = (headers = {}) => route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.41', ...headers }, body: JSON.stringify({ query: 'Samsung Galaxy S25 256GB', dest: 'IN' }) }), env).then((r) => r.json());
     const j = await S({ authorization: 'Bearer ' + signAcct(env) });
     assert.equal(j.winner.offer.condition, 'new'); assert.ok([j.winner, ...j.others].every((r) => r.offer.condition === 'new'));

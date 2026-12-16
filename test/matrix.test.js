@@ -11,7 +11,7 @@ import { detectCategory } from '../lib/specialists.js';
 import { signToken } from '../lib/plans.js';
 
 // Fake values only. The secret is never sent anywhere: fetch is mocked.
-const ENV = { SOURCE_MODE: 'live', SERPAPI_KEY: 'fake-serp-key-for-tests-only', LIVE_ALLOW_MEMORY: '1', APP_SECRET: 'fake-app-secret-for-tests-only',
+const ENV = { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'fake-serp-key-for-tests-only', LIVE_ALLOW_MEMORY: '1', APP_SECRET: 'fake-app-secret-for-tests-only',
   FREE_ACCOUNT_SEARCHES: '100000', FREE_ACCOUNT_IP_DAILY: '100000', FREE_DAILY_SEARCHES: '100000', ACCOUNT_DAILY_SEARCHES: '100000', MAX_FRESH_PER_MONTH: '100000' };
 
 let seq = 0, linkSeq = 0;

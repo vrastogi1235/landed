@@ -8,7 +8,7 @@ import { signToken } from '../lib/plans.js';
 
 const SECRETS = { STRIPE_SECRET_KEY: 'sk_test_FAKEFAKEFAKE1234567890', APP_SECRET: 'appsecret-appsecret-XYZ-123456', SERPAPI_KEY: 'a1b2c3d4e5f60718-293a4b5c6d7e8f90a1b2c3d4e5f60718-293a4b5c6d7e8f90',
   ANTHROPIC_API_KEY: 'sk-ant-FAKEFAKEFAKE12345', ADMIN_TOKEN: 'admin-token-FAKE-123456789012', GOOGLE_CLIENT_ID: 'public-client-id.apps.googleusercontent.com' };
-const ENV = { ...SECRETS, SOURCE_MODE: 'live', LIVE_ALLOW_MEMORY: '1', SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_PUBLICKEY1234567890' };
+const ENV = { ...SECRETS, SOURCE_MODE: 'live', LINK_CHECK: '0', LIVE_ALLOW_MEMORY: '1', SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_PUBLICKEY1234567890' };
 const PRIVATE = Object.entries(SECRETS).filter(([k]) => k !== 'GOOGLE_CLIENT_ID').map(([, v]) => v);
 
 const leaks = (text) => PRIVATE.filter((s) => text.includes(s));
@@ -63,7 +63,7 @@ test('search queries are capped so a huge input cannot run up cost', async () =>
   const real = globalThis.fetch; let q = '';
   globalThis.fetch = async (u) => { const s = new URL(u).searchParams.get('q'); if (s) q = s; return { ok: true, status: 200, json: async () => ({ shopping_results: [] }) }; };
   try {
-    await route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.91' }, body: JSON.stringify({ query: 'galaxy '.repeat(2000), dest: 'IN' }) }), { SOURCE_MODE: 'live', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1', LIVE_MARKETS: 'IN' });
+    await route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.91' }, body: JSON.stringify({ query: 'galaxy '.repeat(2000), dest: 'IN' }) }), { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'k', LIVE_ALLOW_MEMORY: '1', LIVE_MARKETS: 'IN' });
     assert.ok(q.length <= 200);
   } finally { globalThis.fetch = real; }
 });

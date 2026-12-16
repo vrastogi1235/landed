@@ -70,7 +70,7 @@ test('end to end: asks for the size, then ranks that size with direct links, and
     return { ok: false, status: 500, json: async () => ({}) };
   };
   try {
-    const env = { SOURCE_MODE: 'live', SERPAPI_KEY: 'SUPERSECRETKEY', LIVE_ALLOW_MEMORY: '1', LIVE_MARKETS: 'IN' };
+    const env = { SOURCE_MODE: 'live', LINK_CHECK: '0', SERPAPI_KEY: 'SUPERSECRETKEY', LIVE_ALLOW_MEMORY: '1', LIVE_MARKETS: 'IN' };
     const tok = signToken({ kind: 'acct', email: 'eng2@x.co', real: false, exp: Date.now() + 1e9 }, 'landed-demo-insecure-secret');
     const go = (q) => route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.61', authorization: 'Bearer ' + tok }, body: JSON.stringify({ query: q, dest: 'IN' }) }), env).then((r) => r.text());
     const ask = JSON.parse(await go('converse isabel marant chuck 70 low vanilla white'));
