@@ -286,6 +286,20 @@ function showFailure(x, timedOut, retry) {
   $('#retryBtn')?.addEventListener('click', retry);
   announce('Search failed. ' + msg); landOn(box); $('#retryBtn')?.focus();
 }
+// Optional human check (Cloudflare Turnstile). Only when the owner set the keys AND the server asks for it on a first free search.
+let tsToken = null;
+const loadTurnstile = () => window.turnstile ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = ok; s.onerror = no; document.head.append(s);
+});
+async function showChallenge(x, retry) {
+  if (!status?.turnstileSiteKey) return showFailure(x, false, retry);
+  const box = $('#results');
+  box.innerHTML = `<div class="failure"><h2>One quick check</h2><p class="verdict sm">${esc(x.message)}</p><div id="tsBox"></div></div>`;
+  try { await loadTurnstile(); } catch { return showFailure(new Error('The check could not load. Turn off a blocker for challenges.cloudflare.com, or buy a pass to search now.'), false, retry); }
+  window.turnstile.render($('#tsBox'), { sitekey: status.turnstileSiteKey, callback: (t) => { tsToken = t; retry(); } }); // a token is single use: compare() clears it once sent
+  announce('One quick check before your first free search.');
+}
+
 async function compare(query, offers, fresh = false) {
   err(''); lastQuery = query;
   inflight?.abort(); const ctl = inflight = new AbortController(); let timedOut = false;
@@ -293,7 +307,8 @@ async function compare(query, offers, fresh = false) {
   const t0 = performance.now(), plan = status?.session?.active ? status.session.plan : 'free';
   startLoading(query);
   try {
-    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value, fresh }, 'POST', ctl.signal);
+    const turnstile = tsToken || undefined; tsToken = null;
+    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value, fresh, turnstile }, 'POST', ctl.signal);
     track('search', { ms: Math.round(performance.now() - t0), plan, res: j.unavailable ? 'unavailable' : j.noMatch || j.needsVariant ? 'nomatch' : 'ok' });
     stopLoading();
     try { render(j, query); } catch (x) { console.error(x); showFailure(Object.assign(new Error('The results could not be displayed. Try again.'), { status: 500 }), false, () => compare(query, offers, fresh)); }
@@ -302,6 +317,7 @@ async function compare(query, offers, fresh = false) {
     track('search', { ms: Math.round(performance.now() - t0), plan, res: 'error' });
     stopLoading();
     if (x.data?.needsPlan) return showPaywall(x.message);
+    if (x.data?.needsChallenge) return showChallenge(x, () => compare(query, offers, fresh));
     showFailure(x, timedOut, () => compare(query, offers, fresh));
   } finally { clearTimeout(to); if (ctl === inflight) inflight = null; }
 }
