@@ -323,3 +323,18 @@ dialog h3{font:850 32px/1 var(--display);letter-spacing:-.04em;max-width:10em}di
 .addr{margin:12px 0}.honest{margin-top:18px;background:var(--sand)}.verdict{font-weight:700}
 .renewnote{margin:16px 0;padding:12px 16px;border:2px solid var(--ink);border-radius:var(--r);background:var(--sand);font-size:15px}
 .plan .renew{display:block;margin-top:8px;font-size:12px;color:var(--mute)}
+/* ---------- Import to India page (import.html) ---------- */
+.imp-search{margin:18px 0 8px}.imp-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.imp-bar input{flex:1 1 220px;min-width:0;font:500 17px var(--body);padding:12px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff}
+.imp-legal{font-weight:600;margin:14px 0 4px}.imp-not{margin:0 0 18px;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--sand);font-size:15px}
+.imp-out{margin:24px 0;outline:none}.imp-out h2{font-size:clamp(26px,4vw,40px);margin-top:0}.imp-tag{font:700 12px var(--mono);letter-spacing:.06em;background:var(--sun);display:inline-block;padding:3px 10px;border-radius:99px}
+.imp-verdict{background:var(--paper);border:2px solid var(--ink);border-radius:var(--r);padding:20px;box-shadow:6px 6px 0 var(--ink);margin:12px 0 24px}.imp-verdict .verdict{margin-top:0}
+.imp-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.imp-nums div{border-top:2px solid var(--ink);padding-top:8px}.imp-nums dt{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.imp-nums dd{margin:2px 0 0;font:850 24px var(--display)}.imp-nums dd.hint{font:400 14px var(--body)}
+.imp-warn{border-left:4px solid var(--amber);padding:6px 12px;background:#fff6e0;font-size:15px}
+.imp-countries{display:grid;gap:16px;margin:24px 0}.imp-card{background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:18px;min-width:0}.imp-card.ok{box-shadow:5px 5px 0 var(--green)}
+.imp-card h4{font:850 22px var(--display);margin:2px 0 6px;overflow-wrap:anywhere}.imp-k{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0}.imp-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip.ok{background:var(--green);color:#fff}.chip.mid{background:var(--amber);color:#fff}
+.imp-card .rows .tot{border-bottom:0;font-weight:800}.imp-card .rows .tot dt{color:var(--ink)}.imp-card .go{display:inline-block;text-decoration:none;margin-top:6px}
+.imp-how{margin-top:12px}.imp-how summary,.imp-manual summary{cursor:pointer;font-weight:700}.imp-how ol{padding-left:1.3em}.imp-how li{font-size:15px}
+.imp-friend{border:2px dashed var(--ink);border-radius:20px;padding:16px 18px;margin:20px 0}
+.imp-levers{margin:36px 0}.imp-lever{border-top:2px solid var(--ink);padding:12px 0}.imp-lever h3{font-size:20px}.imp-lever .hint a{overflow-wrap:anywhere}
+.imp-manual{margin:28px 0;padding:14px 18px;border:2px solid var(--ink);border-radius:20px;background:var(--paper)}.imp-manual .ordform{display:grid;gap:10px;margin-top:12px}
+@media (max-width:520px){.imp-verdict,.imp-card{padding:14px}.imp-bar .go{width:100%}}

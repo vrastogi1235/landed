@@ -6,7 +6,22 @@
 <link rel="stylesheet" href="styles.css"></head>
 <body>
 <header class="top"><a class="mark" href="/">landed<i></i></a><nav id="nav"></nav></header>
-<main class="legal bill wide" id="root"><p class="kicker">Cross-border</p><h1>Import to India</h1><p class="hint">See what it really costs to bring something into India from the US, Dubai, China, the UK or Germany, with duty and IGST added, and compare it with the Indian price.</p><div id="app"></div></main>
+<main class="legal wide imp" id="root">
+  <p class="kicker">Cross-border</p>
+  <h1>Import to India</h1>
+  <p class="lede sm">Type a product or paste a link. We compare the best trusted price in India with the best trusted price from abroad, landed in India with duty and IGST, and tell you which is cheaper and how to order it.</p>
+  <form id="impForm" class="imp-search" role="search" aria-label="Find a product to import">
+    <label class="fld" for="impQ"><span>Product name or link</span></label>
+    <div class="imp-bar"><input id="impQ" name="q" type="text" required maxlength="300" autocomplete="off" placeholder="For example: iPhone 17 256GB"><button class="go sm" id="impGo" type="submit">Compare</button></div>
+    <p class="hint">Delivering to: India. We search shops in India and abroad.</p>
+  </form>
+  <p class="imp-legal" id="legalOnly"></p>
+  <p class="imp-not" id="notDoing"></p>
+  <p id="impStatus" class="sr-only" role="status" aria-live="polite"></p>
+  <section id="impOut" class="imp-out" hidden aria-busy="false" tabindex="-1"></section>
+  <section id="levers" class="imp-levers" aria-labelledby="leversH"></section>
+  <details class="imp-manual"><summary>Already have a price? Work it out by hand</summary><div id="app"></div></details>
+</main>
 <footer class="foot"><p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p></footer>
 <script src="import.js" type="module"></script>
 </body></html>
