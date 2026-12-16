@@ -89,7 +89,7 @@ test('turning auto-renew off or on: needs the account and a renewing pass, sends
     assert.equal((await go(false, { 'x-plan-token': tok })).status, 401); // not signed in
     assert.equal((await go(false, { authorization: 'Bearer ' + acct(), 'x-plan-token': pass() })).status, 400); // a one-time pass has nothing to switch
     assert.equal((await go('yes')).status, 400);
-    assert.equal((await go(false, { authorization: 'Bearer ' + acct(), 'x-plan-token': pass({ sub: 'sub_X', per }).replace(/.$/, 'A') })).status, 400); // tampered pass
+    assert.equal((await go(false, { authorization: 'Bearer ' + acct(), 'x-plan-token': pass({ sub: 'sub_X', per }).replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')) })).status, 400); // tampered pass
   } finally { globalThis.fetch = real; }
 });
 
