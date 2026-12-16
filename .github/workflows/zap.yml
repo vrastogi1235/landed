@@ -1,0 +1,19 @@
+name: zap-baseline
+# Passive OWASP ZAP baseline scan of OUR OWN live site (spider plus passive rules, no attack payloads).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ZAP baseline scan
+        uses: zaproxy/action-baseline@6c5a007541891231cd9e0ddec25d4f25c59c9874 # v0.15.0
+        with:
+          target: 'https://landed-wheat.vercel.app'
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap_report
