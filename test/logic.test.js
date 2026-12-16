@@ -91,7 +91,7 @@ test('plans: stripe params, test-key guard, token signing and expiry', () => {
   const f = stripeParams('week', { successUrl: 's', cancelUrl: 'c', meta: { ref: 'ABCDEFGH', none: null } });
   assert.equal(f.get('mode'), 'payment'); assert.equal(f.get('line_items[0][price_data][unit_amount]'), String(PLANS.week.cents));
   assert.equal(f.get('metadata[ref]'), 'ABCDEFGH'); assert.equal(f.get('metadata[none]'), null);
-  assert.deepEqual([PLANS.day.searches, PLANS.week.searches], [10, 80]); assert.ok(!('pro' in PLANS));
+  assert.deepEqual([PLANS.day.searches, PLANS.week.searches], [10, 70]); assert.ok(!('pro' in PLANS));
   assert.throws(() => stripeParams('nope', {}));
   assert.throws(() => assertTestKey('sk_live_abc')); assert.throws(() => assertTestKey('')); assert.doesNotThrow(() => assertTestKey('sk_test_abc')); assert.doesNotThrow(() => assertTestKey('rk_test_abc')); assert.throws(() => assertTestKey('rk_live_abc'));
   const t = signToken({ plan: 'week', exp: 2000 }, 'secret');

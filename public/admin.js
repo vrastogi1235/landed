@@ -1,5 +1,5 @@
 const out = document.getElementById('out');
-const NAMES = { ev: 'Events', dev: 'Device', os: 'Operating system', br: 'Browser', cc: 'Country', src: 'Where people came from', scr: 'Screen size', lat: 'Search wait time', load: 'Page load time', res: 'Search outcome', plan: 'Plan' };
+const NAMES = { ev: 'Events', dev: 'Device', os: 'Operating system', br: 'Browser', cc: 'Country', src: 'Where people came from', scr: 'Screen size', lat: 'Search wait time', load: 'Page load time', res: 'Search outcome', plan: 'Plan', aff: 'Outbound links: earning vs plain', plainhost: 'Shops that went out PLAIN (join a programme that covers these)' };
 document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault(); out.textContent = 'Loading';
   const r = await fetch('/api/stats?days=' + document.getElementById('d').value, { headers: { authorization: 'Bearer ' + document.getElementById('t').value } });

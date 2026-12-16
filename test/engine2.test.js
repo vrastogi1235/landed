@@ -144,3 +144,11 @@ test('affiliate on live Amazon prices: off by default, on only with AMAZON_TAG_O
   assert.equal(off.winner.link.affiliate, false); assert.equal(on.winner.link.affiliate, true); assert.ok(on.winner.link.url.includes('tag=me-21'));
   assert.equal(off.winner.landed.total, on.winner.landed.total);
 });
+
+import { linkStats } from '../lib/analytics.js';
+test('link stats count earning versus plain links and name the shops still going out plain', () => {
+  const row = (host, aff) => ({ offer: { url: `https://www.${host}/p/1` }, link: { ok: true, affiliate: aff } });
+  const s = linkStats({ winner: row('a.example', true), others: [row('b.example', false), row('b.example', false), row('c.example', false)], held: [row('a.example', true)], alt: { used: { winner: row('d.example', false), others: [], held: [] } } });
+  assert.deepEqual([s.yes, s.no, s.hosts], [2, 4, [['b.example', 2], ['c.example', 1], ['d.example', 1]]]);
+  assert.deepEqual(linkStats({ winner: null, others: [], held: [] }), { yes: 0, no: 0, hosts: [] });
+});
