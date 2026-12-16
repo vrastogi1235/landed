@@ -16,7 +16,7 @@
 <body>
 <header class="top">
   <a class="mark" href="/" aria-label="Landed home">landed<i></i></a>
-  <nav><a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/orders.html">Orders</a><a href="/billing.html">Billing</a><a href="/extension.html">Download extension</a></nav>
+  <nav><a href="/how-it-works.html">How it works</a><a href="/shop-check.html">Shop check</a><a href="/decide.html">Buy or import?</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/orders.html">Orders</a><a href="/billing.html">Billing</a><a href="/extension.html">Download extension</a></nav>
   <span id="mode" class="pill" role="status">checking</span>
   <button id="authBtn" class="ghost" type="button">Sign in</button>
 </header>
@@ -25,8 +25,8 @@
 <section class="hero">
   <div class="hero-copy">
     <p class="kicker r">Cross-border price check</p>
-    <h1 class="r">The real price of anything, <span class="hl">anywhere.</span></h1>
-    <p class="lede r">Find what you want at the lowest legitimate price, wherever in the world it is sold. Landed adds up what it really costs to reach your door, shipping, import duty, tax and currency included, and shows you which seller you can trust.</p>
+    <h1 class="r">Know before <span class="hl">you pay.</span></h1>
+    <p class="lede r">Is the shop real? Is the deal real? Is it cheaper to import, once duty and the courier are paid, and will the warranty still work in India? Landed checks all of it and shows you why.</p>
     <p id="ratingBadge" class="rating r" hidden></p>
 
     <form id="slip" class="finder r" autocomplete="off">
@@ -34,6 +34,7 @@
         <input id="q" placeholder="Paste a product link or type a name" maxlength="400" aria-label="Product link or name" required>
         <label class="photo" title="Search by photo"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
         <button class="go" id="go" type="submit">Find it</button>
+        <a class="go ghosty" href="/shop-check.html">Check a shop</a>
       </div>
       <div class="finder-opts">
         <label>Delivering to <select id="dest"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>

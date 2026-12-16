@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buy in India or import it? · Landed</title>
+<meta name="description" content="Total cost to your door by each legal route, what happens to the warranty, the customs traps, and a plain answer.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><a class="mark" href="/">landed<i></i></a><nav id="nav"></nav></header>
+<main class="legal wide vc" id="root">
+  <p class="kicker">Cross-border</p>
+  <h1>Buy in India, or import it?</h1>
+  <p class="lede sm">Enter the price abroad and the price in India. We work out the cost to your door by each legal route, tell you what happens to the warranty, and give you a plain answer.</p>
+  <form id="dcForm" class="vc-form" aria-label="Buy here or import">
+    <div class="vc-grid">
+      <label class="fld" for="dcBrand"><span>Brand</span><input id="dcBrand" type="text" maxlength="40" required autocomplete="off" placeholder="Apple"></label>
+      <label class="fld" for="dcCat"><span>What is it</span><select id="dcCat">
+        <option value="phone">Phone</option><option value="laptop">Laptop or tablet</option><option value="audio">Headphones or speakers</option><option value="watch">Watch</option><option value="camera">Camera</option><option value="console">Game console</option><option value="sneakers">Shoes</option><option value="clothing">Clothing</option><option value="appliance">Small appliance</option><option value="general">Something else</option></select></label>
+      <label class="fld" for="dcOrigin"><span>Sold in</span><select id="dcOrigin"><option value="US">United States</option><option value="AE">Dubai / UAE</option><option value="GB">United Kingdom</option><option value="DE">Germany / EU</option><option value="CN">China</option></select></label>
+      <label class="fld" for="dcPrice"><span>Price there</span><input id="dcPrice" type="number" min="1" step="any" required inputmode="decimal"></label>
+      <label class="fld" for="dcCur"><span>Currency</span><select id="dcCur"><option>USD</option><option>AED</option><option>GBP</option><option>EUR</option></select></label>
+      <label class="fld" for="dcShip"><span>Shipping to India, if any</span><input id="dcShip" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>
+      <label class="fld" for="dcIndia"><span>Price in India (Rs)</span><input id="dcIndia" type="number" min="1" step="any" inputmode="decimal"></label>
+      <label class="fld" for="dcFee"><span>Card foreign-currency fee %</span><input id="dcFee" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <p class="hint">Not sure of the India price? Search it on the <a href="/">home page</a> first. Your card's fee is on its schedule of charges.</p>
+    <button class="go sm" id="dcGo" type="submit">Work it out</button>
+  </form>
+  <p id="dcStatus" class="sr-only" role="status" aria-live="polite"></p>
+  <section id="dcOut" class="vc-out" hidden tabindex="-1"></section>
+  <p class="vc-cannot">Landed does not buy, ship or clear goods. Every route here assumes the true price is declared and duty is paid.</p>
+</main>
+<footer class="foot"><p><a href="/shop-check.html">Is this shop real?</a> · <a href="/import.html">Import to India</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p></footer>
+<script src="decide.js" type="module"></script>
+</body></html>

@@ -25,7 +25,7 @@ Typed-in offers and demo data are never hidden. A hidden listing is never used f
 
 | Reason | Rule |
 |---|---|
-| `unverified-shop` | The shop is not in our retailer table (`lib/retailers.js`), not a specialist, not a sub-seller of a known marketplace ("eBay - shop" passes, "UnknownMall - shop" does not), and not the brand's own store (by shop name, or the link's domain equals the brand). |
+| (not hidden) unverified shop | A shop merely missing from our retailer table (`lib/retailers.js`), not a specialist, not a sub-seller of a known marketplace, and not the brand's own store, is NOT hidden (hiding real resellers such as Imagine or Maple made popular products look unavailable). It is flagged `unverifiedShop`, held with a reason, never the winner or in `others`, counted in `quality.unverifiedShops`, never used for a "from" price in the size or storage question or the variants block, and shown to signed-in visitors under "Shops we could not verify yet", each with a "Check this shop" link to `/shop-check.html?u=<shop host>`. With no verified seller, the headline gives the number of offers found and the cheapest unverified one with its price. |
 | `lookalike-domain` | A known shop or brand name in the sub-domain of another site (`amazon.in.verify-offer.net`); hyphenated or padded copies (`walmart-deals-in.com`, `amazonoffers.com`, `officialapple-store.com`); punycode (`xn--`) look-alike characters; a marketplace name as the first path segment of another site; a listing that says Amazon, Flipkart, Walmart and similar but links to another domain; a shop name that is itself such an address. |
 | `suspicious-link` | A bare IP address, a URL shortener, or one of a short list of domain endings with high published abuse rates (.xyz, .top, .icu and similar). |
 | `replica` | Title or shop name says replica, first copy, master copy, 7A or AAA quality, 1:1 copy, knock-off, "inspired by" or dupe. "AAA" alone (batteries) does not count. |
@@ -90,8 +90,8 @@ forwarderShown, unconfirmedDelivery, preorder }, `stockCheck` { checkedAt, winne
 
 ## Known limits
 
-* Shop authenticity is decided from the shop name the search source gives. A real shop missing from `lib/retailers.js` is hidden
-  until it is added there.
+* Shop authenticity is decided from the shop name the search source gives. A real shop missing from `lib/retailers.js` is held as
+  unverified (never our pick) until it is added there.
 * The look-alike rules guess the registrable domain without a public-suffix list.
 * The import page (`public/import-model.js`) still mentions a cheaper held import with its "Delivery to you not confirmed" reason as
   a labelled aside; its verdict itself uses only trusted, deliverable offers.

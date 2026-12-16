@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Is this shop real? Free shop check · Landed</title>
+<meta name="description" content="Paste a shop link before you pay. Landed checks for lookalike domains, brand-new sites, fake-discount pricing and copy goods, and shows every reason.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><a class="mark" href="/">landed<i></i></a><nav id="nav"></nav></header>
+<main class="legal wide vc" id="root">
+  <p class="kicker">Free check</p>
+  <h1>Is this shop real?</h1>
+  <p class="lede sm">Saw a deal in an ad, a message or a search result? Paste the shop's link before you pay. We check what a careful buyer would check and show you every reason.</p>
+  <form id="scForm" class="imp-search" aria-label="Check a shop">
+    <label class="fld" for="scIn"><span>Shop link or web address</span></label>
+    <div class="imp-bar"><input id="scIn" name="input" type="text" required maxlength="500" autocomplete="off" inputmode="url" placeholder="For example: flipkart-sale-offer.shop"><button class="go sm" id="scGo" type="submit">Check shop</button></div>
+    <details class="vc-more"><summary>Add the price (optional, catches too-good-to-be-true deals)</summary>
+      <div class="vc-grid">
+        <label class="fld" for="scPrice"><span>Price this shop asks</span><input id="scPrice" type="number" min="1" step="any" inputmode="decimal"></label>
+        <label class="fld" for="scTypical"><span>Usual price elsewhere</span><input id="scTypical" type="number" min="1" step="any" inputmode="decimal"></label>
+        <label class="fld vc-wide" for="scProduct"><span>Product title as the shop shows it</span><input id="scProduct" type="text" maxlength="300" autocomplete="off"></label>
+      </div>
+      <p class="hint">Use the same currency for both prices. The usual price can come from any big shop you trust.</p>
+    </details>
+  </form>
+  <p id="scStatus" class="sr-only" role="status" aria-live="polite"></p>
+  <section id="scOut" class="vc-out" hidden tabindex="-1" aria-labelledby="scHead"></section>
+  <section class="vc-how" aria-labelledby="howH">
+    <h2 id="howH">What we check, and what we cannot</h2>
+    <ul>
+      <li><b>Lookalike addresses.</b> One letter off a big shop's domain, the same name with a different ending, a famous brand plus a sale word, or letters from another alphabet that look identical.</li>
+      <li><b>Domain age.</b> When the domain was registered, from the public registry (RDAP). Fake shops are usually weeks old.</li>
+      <li><b>The address itself.</b> Link shorteners that hide the real shop, bare IP addresses, pages that are not https, and low-cost endings common in scam reports.</li>
+      <li><b>The deal.</b> A price far below the usual price, and words like "first copy" or "replica".</li>
+    </ul>
+    <p>We never open the shop's page and we never say a shop is safe. Nobody can prove that from the outside.</p>
+  </section>
+</main>
+<footer class="foot"><p><a href="/decide.html">Buy here or import?</a> · <a href="/partners.html">Advertise and partner</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p></footer>
+<script src="shop-check.js" type="module"></script>
+</body></html>

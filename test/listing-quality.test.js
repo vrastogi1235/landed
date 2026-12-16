@@ -86,9 +86,9 @@ const L = (o) => ({ title: 'Samsung Galaxy S25 256GB', retailerName: 'Croma', se
 test('known retailer, marketplace, marketplace sub-seller and brand store pass', () => {
   for (const o of [L({}), L({ retailerName: 'Amazon.in', sellerType: 'marketplace_unverified', url: 'https://www.amazon.in/dp/1' }), L({ retailerName: 'eBay - gadgetz', sellerType: 'marketplace_unverified', url: 'https://www.ebay.com/itm/1' }), L({ retailerName: 'Samsung', sellerType: 'brand_official', url: 'https://www.samsung.com/in/x' })]) assert.equal(assessListing(o, { brand: 'samsung' }).hide, false, o.retailerName);
 });
-test('unknown standalone shop is hidden as unverified-shop; its sub-seller form with an unknown head too', () => {
-  assert.equal(assessListing(L({ retailerName: 'Mobile Bazaar Hub', sellerType: null, url: 'https://mobilebazaarhub.com/p' })).reason, 'unverified-shop');
-  assert.equal(assessListing(L({ retailerName: 'ShopX - gadgetz', sellerType: null, url: 'https://shopx.com/p' })).reason, 'unverified-shop');
+test('unknown standalone shop is flagged unverified (shown held, not hidden); its sub-seller form with an unknown head too', () => {
+  const q = assessListing(L({ retailerName: 'Mobile Bazaar Hub', sellerType: null, url: 'https://mobilebazaarhub.com/p' })); assert.deepEqual([q.hide, q.unverified], [false, true]);
+  assert.equal(assessListing(L({ retailerName: 'ShopX - gadgetz', sellerType: null, url: 'https://shopx.com/p' })).unverified, true);
 });
 test('the brand\'s own domain counts as the brand store even under an odd shop name', () => {
   assert.equal(assessListing(L({ retailerName: 'Nothing Store', sellerType: null, url: 'https://in.nothing.tech/products/phone-3' }), { brand: 'nothing' }).hide, false);
@@ -173,7 +173,8 @@ test('end to end: an out-of-stock first winner is replaced by the next in-stock 
   const t = 'Sony WH-1000XM5 Wireless Headphones Black';
   const j = await liveRaw('Sony WH-1000XM5', { in: [item(t, 24990, 'Croma', { delivery: 'Out of stock' }), item(t, 26990, 'Vijay Sales'), item(t, 27990, 'Reliance Digital'), item(t, 19990, 'Gadget Galaxy Deals'), item(t + ' Replica', 23990, 'Amazon.in')] });
   assert.equal(j.winner.offer.retailerName, 'Vijay Sales');
-  assert.deepEqual([j.quality.outOfStock, j.quality.hidden], [1, 2]); assert.deepEqual(j.quality.hiddenReasons, { 'unverified-shop': 1, replica: 1 });
+  assert.deepEqual([j.quality.outOfStock, j.quality.hidden, j.quality.unverifiedShops], [1, 1, 1]); assert.deepEqual(j.quality.hiddenReasons, { replica: 1 });
+  assert.ok(j.held.find((r) => r.offer.retailerName === 'Gadget Galaxy Deals').unverifiedShop); // cheaper, but an unverified shop is never the winner
   assert.equal(1 + j.others.length + j.held.length + j.quality.hidden + j.quality.outOfStock + j.quality.forwarderOnly, j.newCount);
   assert.deepEqual(j.hidden, []); assert.ok(j.stockCheck && j.stockCheck.winnerChecked === false); // LINK_CHECK=0 in tests: stock not confirmed, said plainly
 });
@@ -224,11 +225,11 @@ test('the variants block never quotes a from-price from a hidden or forwarder-on
 });
 test('the owner sees hidden listings with the admin token as the bearer (no SHOW_HIDDEN needed)', async () => {
   const real = globalThis.fetch, t = 'Sony WH-1000XM5 Wireless Headphones Black', TOKEN = 'owner-admin-token-for-tests-0123456789';
-  globalThis.fetch = async (url) => { const u = new URL(String(url)); return u.hostname !== 'serpapi.com' ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ shopping_results: u.searchParams.get('gl') === 'in' ? [item(t, 26990, 'Vijay Sales'), item(t, 19990, 'Gadget Galaxy Deals')] : [] }) }; };
+  globalThis.fetch = async (url) => { const u = new URL(String(url)); return u.hostname !== 'serpapi.com' ? { ok: false, status: 503, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ shopping_results: u.searchParams.get('gl') === 'in' ? [item(t, 26990, 'Vijay Sales'), item(t, 19990, 'amazon-offers-in.com')] : [] }) }; };
   try {
     const res = await route(new Request('http://localhost/api/compare', { method: 'POST', headers: { 'x-forwarded-for': '198.19.201.1', authorization: 'Bearer ' + TOKEN }, body: JSON.stringify({ query: 'Sony WH-1000XM5', dest: 'IN', fresh: true }) }), { ...ENV, ADMIN_TOKEN: TOKEN });
     const j = await res.json();
-    assert.equal(j.hidden.length, 1); assert.equal(j.hidden[0].offer.retailerName, 'Gadget Galaxy Deals'); assert.equal(j.gated, undefined);
+    assert.equal(j.hidden.length, 1); assert.equal(j.hidden[0].offer.retailerName, 'amazon-offers-in.com'); assert.equal(j.hidden[0].hiddenReason, 'lookalike-domain'); assert.equal(j.gated, undefined);
   } finally { globalThis.fetch = real; }
 });
 test('import page: the verdict never uses Walmart (forwarder-only) or an unconfirmed eBay import as the import option', async () => {
@@ -239,4 +240,13 @@ test('import page: the verdict never uses Walmart (forwarder-only) or an unconfi
   assert.notEqual(v.imported?.offer.retailerName, 'eBay'); assert.ok(!JSON.stringify(v).includes('Walmart'));
   if (v.cheaperUntrusted) assert.match(v.cheaperUntrusted.reason, /^Delivery to you not confirmed/);
   assert.ok(!bestByCountry(j, 'IN').some((it) => it.row.offer.retailerName === 'Walmart'));
+});
+
+test('unverified shops (missing from our table) are held with a reason, never the winner or in others, and counted', () => {
+  const r = compareOffers([off('u1', 70000, { sellerType: null, retailerName: 'Imagine Store X' }), off('u2', 71000, { sellerType: null, retailerName: 'Maple Shop X' })], 'IN', R);
+  assert.equal(r.winner, null); assert.deepEqual(r.others, []); assert.equal(r.held.length, 2);
+  assert.ok(r.held.every((h) => h.unverifiedShop && /not in our verified list/.test(h.heldReason)));
+  assert.deepEqual([r.quality.unverifiedShops, r.quality.hidden], [2, 0]);
+  const mixed = compareOffers([off('u', 60000, { sellerType: null, retailerName: 'Cheap Unknown' }), off('k', 72000)], 'IN', R);
+  assert.equal(mixed.winner.offer.id, 'k'); assert.equal(mixed.cheaperButHeld.offer.id, 'u');
 });

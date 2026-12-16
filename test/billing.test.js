@@ -114,7 +114,7 @@ test('checkout always creates a renewing subscription, and the page says so befo
   } finally { globalThis.fetch = real; }
   const pricing = readFileSync('public/pricing.html', 'utf8'), terms = readFileSync('public/terms.html', 'utf8'), app = readFileSync('public/app.js', 'utf8');
   assert.match(pricing, /Passes renew automatically/); assert.doesNotMatch(pricing, /do not renew/); assert.doesNotMatch(pricing, /id="autoRenew"/);
-  assert.match(terms, /Passes renew automatically/); assert.match(terms, /Billing page/);
+  assert.match(terms, /does not renew/); assert.match(terms, /renews at the end of each period/); assert.match(terms, /Billing page/);
   assert.match(app, /Renews every/); assert.doesNotMatch(app, /<small> once<\/small>/);
 });
 

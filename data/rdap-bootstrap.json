@@ -1,0 +1,18 @@
+{
+  "source": "https://data.iana.org/rdap/dns.json",
+  "read": "2026-12-16",
+  "note": "A fixed subset of the IANA RDAP bootstrap. Landed only queries these hosts, never a server named in a response. Endings not listed here (for example co, io, ae, de) have no RDAP server in the IANA file, so the registration date is reported as not available.",
+  "servers": {
+    "com": "https://rdap.verisign.com/com/v1/",
+    "net": "https://rdap.verisign.com/net/v1/",
+    "org": "https://rdap.publicinterestregistry.org/rdap/",
+    "in": "https://rdap.nixiregistry.in/rdap/",
+    "shop": "https://rdap.gmoregistry.net/rdap/",
+    "xyz": "https://rdap.centralnic.com/xyz/",
+    "store": "https://rdap.radix.host/rdap/",
+    "online": "https://rdap.radix.host/rdap/",
+    "site": "https://rdap.radix.host/rdap/",
+    "top": "https://rdap.zdnsgtld.com/top/",
+    "uk": "https://rdap.nominet.uk/uk/"
+  }
+}

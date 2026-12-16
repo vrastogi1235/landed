@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price watches · Landed</title><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><a class="mark" href="/">landed<i></i></a><nav id="nav"></nav></header>
+<main class="legal wide vc" id="root">
+  <p class="kicker">Price watch</p>
+  <h1>Tell me when the price is right</h1>
+  <p class="lede sm">Set the price you want to pay, or, if you already bought, the price you paid and your last return date. We email you when Landed sees a lower delivered price.</p>
+  <form id="wForm" class="vc-form" aria-label="Add a price watch">
+    <div class="vc-grid">
+      <label class="fld vc-wide" for="wName"><span>Product, with brand and model</span><input id="wName" type="text" maxlength="140" required autocomplete="off" placeholder="Samsung Galaxy S25 256GB"></label>
+      <label class="fld" for="wTarget"><span>Email me at or below (Rs)</span><input id="wTarget" type="number" min="1" step="any" inputmode="decimal"></label>
+      <fieldset class="vc-wide vc-fs"><legend>Already bought it?</legend>
+        <div class="vc-grid">
+          <label class="fld" for="wPaid"><span>Price you paid (Rs)</span><input id="wPaid" type="number" min="1" step="any" inputmode="decimal"></label>
+          <label class="fld" for="wUntil"><span>Last day to return it</span><input id="wUntil" type="date"></label>
+        </div>
+      </fieldset>
+    </div>
+    <p class="hint" id="wReturnNote"></p>
+    <label class="vc-check" for="wConsent"><input id="wConsent" type="checkbox" required> <span>Email me about this watch. Every email has a one-click stop link.</span></label>
+    <button class="go sm" id="wGo" type="submit">Start watching</button>
+  </form>
+  <p id="wStatus" role="status" aria-live="polite" class="vc-msg"></p>
+  <section aria-labelledby="wListH"><h2 id="wListH">Your watches</h2><div id="wList"><p class="mute">Loading...</p></div></section>
+  <section class="vc-how" aria-labelledby="wHowH">
+    <h2 id="wHowH">How prices are found</h2>
+    <p>Prices come from searches people run on Landed. Watching a product never runs a paid search of its own, so a watch can sit quietly for weeks and that is normal. Every price in an email is the lowest delivered price Landed saw that day, with the shop's name, and you should check the shop before you buy.</p>
+  </section>
+</main>
+<footer class="foot"><p><a href="/shop-check.html">Is this shop real?</a> · <a href="/decide.html">Buy here or import?</a> · <a href="/privacy.html">Privacy</a></p></footer>
+<script src="watch.js" type="module"></script>
+</body></html>

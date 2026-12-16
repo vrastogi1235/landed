@@ -6,16 +6,16 @@ import { cleanEvent, record, report, deviceFromUA, sourceOf, adminOk } from '../
 import { route } from '../lib/router.js';
 import { signToken } from '../lib/plans.js';
 
-test('pass quotas are enforced: day pass 10 searches, then a clear refusal; no account needed to see full results', async () => {
+test('pass quotas are enforced: day pass 8 searches, then a clear refusal; no account needed to see full results', async () => {
   const env = { METER_DEMO: '1', SOURCE_MODE: 'demo', APP_SECRET: 'quota-secret-quota-secret' };
   const tok = signToken({ plan: 'day', sid: 'cs_test_quota1', exp: Date.now() + 1e9 }, env.APP_SECRET);
   const go = (q) => route(new Request('http://x/api/compare', { method: 'POST', headers: { 'x-plan-token': tok, 'x-forwarded-for': '203.0.113.77' }, body: JSON.stringify({ query: q, dest: 'IN' }) }), env);
   let last;
-  for (let i = 1; i <= 10; i++) { last = await go('aurora quota ' + i); assert.equal(last.status, 200, 'search ' + i); }
+  for (let i = 1; i <= 8; i++) { last = await go('aurora quota ' + i); assert.equal(last.status, 200, 'search ' + i); }
   const j = await last.json();
-  assert.deepEqual([j.usage.used, j.usage.limit, j.gated], [10, 10, undefined]);
-  const over = await go('aurora quota 11');
-  assert.equal(over.status, 429); assert.match((await over.json()).error, /all 10 searches/);
+  assert.deepEqual([j.usage.used, j.usage.limit, j.gated], [8, 8, undefined]);
+  const over = await go('aurora quota 9');
+  assert.equal(over.status, 429); assert.match((await over.json()).error, /all 8 searches/);
   assert.equal((await go('aurora quota 3')).status, 200); // repeats come from cache and are free
 });
 

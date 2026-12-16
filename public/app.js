@@ -196,7 +196,10 @@ async function loadStatus() {
 
 function renderPlans() {
   document.querySelectorAll('label.photo').forEach((l) => { l.hidden = !status.vision; }); // photo search is only offered when a vision key is set
-  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> per ${p.days === 1 ? 'day' : 'week'}</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li>${status.vision ? '<li>Photo search included</li>' : ''}<li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button><small class="renew">Renews every ${p.days === 1 ? 'day' : 'week'} until you cancel on the Billing page.</small></div>`;
+  const inr = status.provider === 'razorpay'; // rupees through Razorpay: a one-time payment that does not renew
+  const note = document.querySelector('#renewnote');
+  if (note && inr) note.innerHTML = '<b>One-time payment.</b> Your pass does not renew by itself and you will not be charged again. Pay by UPI, card or net banking on Razorpay\'s secure page. Details in the <a href="/terms.html">Terms</a>.';
+  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">${inr ? '\u20B9' + (p.paise / 100).toLocaleString('en-IN') : '$' + (p.cents / 100).toFixed(2)}<small> ${inr ? 'one-time, valid ' + (p.days === 1 ? '24 hours' : p.days + ' days') : 'per ' + (p.days === 1 ? 'day' : 'week')}</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li>${status.vision ? '<li>Photo search included</li>' : ''}<li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button><small class="renew">${inr ? 'One-time payment. It does not renew.' : `Renews every ${p.days === 1 ? 'day' : 'week'} until you cancel on the Billing page.`}</small></div>`;
   $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: ${status.freeSearches} product searches in total, every offer ranked</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="/">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
   $('#plans').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.plan)));
   $('#refPct').textContent = status.referral.percent;
@@ -211,7 +214,17 @@ async function checkout(plan) {
   catch (e) { $('#payMsg').textContent = e.message + (e.data?.demo ? ' Payments are not switched on yet.' : ''); }
 }
 async function claimPaid() {
-  const id = new URLSearchParams(location.search).get('paid'); if (!id) return;
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('razorpay_payment_id')) { // back from Razorpay's page: ask the server to verify the signed result
+    if (!document.querySelector('#payMsg')) { location.replace('/pricing.html' + location.search); return; }
+    const rq = new URLSearchParams();
+    for (const k of ['razorpay_payment_id', 'razorpay_payment_link_id', 'razorpay_payment_link_reference_id', 'razorpay_payment_link_status', 'razorpay_signature']) rq.set(k, qs.get(k) || '');
+    history.replaceState(null, '', location.pathname);
+    try { const s = await api('session?' + rq.toString(), null, 'GET'); localStorage.setItem('landed_plan', s.token); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}. It does not renew.`; status = await api('status', null, 'GET'); renderPlans(); }
+    catch (e) { $('#payMsg').textContent = e.message; }
+    return;
+  }
+  const id = qs.get('paid'); if (!id) return;
   if (!document.querySelector('#payMsg')) { location.replace('/pricing.html' + location.search); return; } // Stripe sends people to the home page; the message lives on Plans
   history.replaceState(null, '', location.pathname);
   try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); localStorage.setItem('landed_sid', id); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}.${s.recurring ? ' It renews automatically. Manage it on the Billing page.' : ''}`; }
@@ -470,7 +483,23 @@ function controlsHtml(f) {
 const DIVIDER = 'Not trusted: unverified sellers and offers held back';
 // Listing quality (lib/compare.js, docs/LISTING-QUALITY.md). Imports whose delivery is not confirmed sit in their own box, never
 // counted as available; shops that do not deliver here are in the forwarder lane; hidden listings are counted, listed only for the owner.
-const unconfirmed = (r) => r.deliveryConfirmed === false;
+const unverifiedShop = (r) => r.unverifiedShop === true;
+const unconfirmed = (r) => r.deliveryConfirmed === false && !unverifiedShop(r);
+// "Check this shop" opens the shop checker (/shop-check.html) for the shop's own host, or the shop name when the link is Google's.
+const checkHref = (o) => { let h = ''; try { h = new URL(o.url).hostname; } catch { /* not a URL */ } return '/shop-check.html?u=' + encodeURIComponent(h && !/(^|\.)google\./i.test(h) ? h : o.retailerName || o.url || ''); };
+// No verified seller: say how many offers we found and name the cheapest unverified one, instead of a bare "we recommend none".
+function noWinnerHtml(j) {
+  const held = j.held || [], uv = held.filter(unverifiedShop), c = uv[0] || null; // held is sorted cheapest first
+  if (j.gated) return `<p class="verdict">We found ${plural(j.locked?.held || 0, 'offer')}, but could not verify any seller yet.</p><p class="hint">Create a free account to see them, with the reason for each.</p>`;
+  const lead = `We found ${plural(held.length, 'offer')}, but none from a shop we could verify.`;
+  const cheapest = c ? ` The cheapest is ${money(c.landed.total, c.landed.currency)} at ${esc(c.offer.retailerName)}.` : '';
+  return `<p class="verdict">${lead}${cheapest}</p><p class="hint">${uv.length ? 'We could not verify these shops yet, check one before you pay: use "Check this shop" on any of them below.' : 'They are listed below, cheapest first, each with the reason it is not our pick.'}</p>`;
+}
+function unverifiedBlock(rows, dest) {
+  if (!rows.length) return '';
+  const li = (r) => `<li class="orow st-unverified"><span class="who"><b>${esc(r.offer.retailerName)}</b><small>${esc(r.offer.title || '')} · ${esc(where(r.offer, dest))}</small><small>${esc(r.heldReason || '')}</small></span><span class="pr">${money(r.landed.total, r.landed.currency)}</span><a class="buy sm off" href="${esc(checkHref(r.offer))}">Check this shop</a>${r.link?.ok ? `<a class="buy sm off" href="${esc(r.link.url)}" target="_blank" rel="noopener nofollow">See listing</a>` : ''}</li>`;
+  return `<div class="osec unverified"><h3 class="sec-h">Shops we could not verify yet <span>${plural(rows.length, 'offer')}</span></h3><p class="hint">These shops are not in our verified list. Nothing about them looks fake, but none of them is our pick. Check a shop before you pay.</p><ol class="olist">${rows.map(li).join('')}</ol></div>`;
+}
 function unconfirmedBlock(rows, dest) {
   if (!rows.length) return '';
   const items = rows.map((row, i) => orow({ row, status: 'noship' }, '?', dest).replace(`data-rank="?"`, `data-rank="u${i}"`)).join('');
@@ -548,7 +577,7 @@ function render(j, query) {
   if (j.linkRerank?.reason) h += `<p class="hint">${esc(j.linkRerank.reason)}</p>`;
   if (j.winner) {
     h += `<p class="verdict">Cheapest trusted offer that delivers to you: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Searches used: ${j.usage.used} of ${j.usage.limit}${j.usage.plan ? ' (' + esc(j.usage.plan) + ')' : ''}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
-  } else h += j.newCount === 0 ? `<p class="verdict">No new units found for this exact version.</p><p class="hint">Refurbished or used options, if any, are below. They are ranked on their own.</p>` : `<p class="verdict">We could not verify any seller for this, so we recommend none.</p><p class="hint">The cheapest options are listed below anyway, cheapest first, each marked with why it is unverified. Check the seller's reviews before you buy.</p>`;
+  } else h += j.newCount === 0 ? `<p class="verdict">No new units found for this exact version.</p><p class="hint">Refurbished or used options, if any, are below. They are ranked on their own.</p>` : noWinnerHtml(j);
   if (j.bestWithSavings) h += `<div class="warnbox good"><b>With savings it changes:</b> if the coupon or gift card works, ${esc(j.bestWithSavings.offer.retailerName)} drops to ${money(j.bestWithSavings.afterTotal, cur)}, under the ${money(j.winner.afterTotal, cur)} at ${esc(j.winner.offer.retailerName)}. Codes are unverified, so the ranking above ignores them.</div>`;
   if (j.colourNote) h += `<div class="warnbox"><b>Check the colour:</b> ${esc(j.colourNote)}</div>`;
   if (j.cheapestAny) h += `<div class="warnbox good"><b>Cheaper if you accept ${esc(j.cheapestAny.condition)}:</b> ${esc(j.cheapestAny.retailerName)} lands at ${money(j.cheapestAny.total, j.cheapestAny.currency)}, ${money(j.cheapestAny.savingVsNew, j.cheapestAny.currency)} under the cheapest new unit. It is not the same product: check the grade and the warranty before you buy.</div>`;
@@ -558,9 +587,9 @@ function render(j, query) {
     h += `<div class="grid">${j.winner ? receipt(j.winner, 'win', 'trusted', j.dest) : ''}</div><div class="locked"><div class="grid" aria-hidden="true"><div class="ghostcard"><i></i><i></i><i></i><i></i></div><div class="ghostcard"><i></i><i></i><i></i><i></i></div></div>
       <div class="lock-cta"><h3>${n ? `${n} more offer${n > 1 ? 's' : ''} ranked and checked` : 'Create a free account for the full view'}</h3><p class="mute">${j.locked.cheaperHeld ? 'One cheaper offer was held back, and we show you why. ' : ''}A free account shows every offer, the savings, and the trust reasons behind each.</p><button class="go" id="unlock" type="button">Create free account</button></div></div>`;
   } else {
-    listState = { j, sections: sectionsOf({ ...j, held: (j.held || []).filter((r) => !unconfirmed(r)) }) }; view = { ...DEFAULT_VIEW, conds: [], countries: [] }; shown = {};
+    listState = { j, sections: sectionsOf({ ...j, held: (j.held || []).filter((r) => !unconfirmed(r) && !unverifiedShop(r)) }) }; view = { ...DEFAULT_VIEW, conds: [], countries: [] }; shown = {};
     if (j.cheaperButHeld) h += `<div class="warnbox"><b>Cheaper, but held back:</b> ${esc(j.cheaperButHeld.offer.retailerName)} lands at ${money(j.cheaperButHeld.landed.total, cur)} and did not clear the checklist${unconfirmed(j.cheaperButHeld) ? ': delivery to you is not confirmed' : ''}. Reasons are on its receipt below.</div>`;
-    h += controlsHtml(facets(listState.sections)) + '<div id="offers"></div>' + unconfirmedBlock((j.held || []).filter(unconfirmed), j.dest) + forwarderBlock(j);
+    h += controlsHtml(facets(listState.sections)) + '<div id="offers"></div>' + unverifiedBlock((j.held || []).filter(unverifiedShop), j.dest) + unconfirmedBlock((j.held || []).filter(unconfirmed), j.dest) + forwarderBlock(j);
   }
   h += qualityBlock(j) + altBlock(j) + variantsBlock(j) + specialistsBlock(j) + coverageBlock(j);
   box.innerHTML = h; if (listState && !j.gated) paintOffers(); watch(box); announce(summaryLine(j)); landOn(box);

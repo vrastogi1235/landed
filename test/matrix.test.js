@@ -158,16 +158,14 @@ test('book: paperback and hardcover are never ranked together', async () => {
   assert.ok(!(/paperback/i.test(t) && /hardcover/i.test(t)));
 });
 
-// Updated for docs/LISTING-QUALITY.md: an unknown standalone shop used to be shown as "cheaper, but held". It is now hidden from
-// visitors, counted with its reason, and listed only for the owner (SHOW_HIDDEN=1 or the admin token).
-test('generic product with no attributes (GB): known shops ranked, an unknown cheaper shop hidden and counted', async () => {
+// docs/LISTING-QUALITY.md: a shop merely missing from our table is held as an unverified shop (never the winner), not hidden.
+test('generic product with no attributes (GB): known shops ranked, an unknown cheaper shop held back as unverified with reasons', async () => {
   const gl = { uk: res([it('Ember Steel Kettle 1.7L', 34, 'Argos'), it('Ember Steel Kettle', 31, 'John Lewis'), it('Ember Steel Kettle', 25, 'Kettle Bargains Ltd')]) };
   const { j } = await compare('Ember Steel Kettle', { dest: 'GB', gl });
   assert.equal(j.winner.offer.retailerName, 'John Lewis'); assert.equal(j.winner.landed.currency, 'GBP');
-  assert.equal(j.cheaperButHeld, null); assert.ok(![...ranked(j), ...j.held].some((r) => r.offer.retailerName === 'Kettle Bargains Ltd'));
-  assert.equal(j.quality.hidden, 1); assert.deepEqual(j.quality.hiddenReasons, { 'unverified-shop': 1 }); assert.deepEqual(j.hidden, []);
-  const owner = await compare('Ember Steel Kettle', { dest: 'GB', gl, env: { SHOW_HIDDEN: '1' } });
-  assert.equal(owner.j.hidden[0].offer.retailerName, 'Kettle Bargains Ltd'); assert.equal(owner.j.hidden[0].hiddenReason, 'unverified-shop');
+  assert.equal(j.cheaperButHeld.offer.retailerName, 'Kettle Bargains Ltd'); assert.equal(j.cheaperButHeld.trust.verdict, 'unverified');
+  assert.equal(j.cheaperButHeld.unverifiedShop, true); assert.match(j.cheaperButHeld.heldReason, /not in our verified list/);
+  assert.equal(j.quality.unverifiedShops, 1); assert.equal(j.quality.hidden, 0);
 });
 
 // ---------------------------------------------------------------- condition
@@ -207,10 +205,9 @@ test('brand store inferred from the shop name, and labelled as inferred', async 
 
 test('a third-party shop whose name merely contains the brand is not scored as the brand store', async () => {
   const { j } = await compare('Samsung Galaxy S24 FE 256GB', { gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 35999, 'Samsung Deals Hub'), it('Samsung Galaxy S24 FE 256GB', 40999, 'Croma')]) } });
-  assert.ok(![...ranked(j), ...j.held].some((r) => r.offer.retailerName === 'Samsung Deals Hub')); // updated: unknown shops are now hidden, not held
-  assert.equal(j.quality.hiddenReasons['unverified-shop'], 1);
-  const { j: o } = await compare('Samsung Galaxy S24 FE 256GB', { env: { SHOW_HIDDEN: '1' }, gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 35999, 'Samsung Deals Hub'), it('Samsung Galaxy S24 FE 256GB', 40999, 'Croma')]) } });
-  assert.notEqual(o.hidden.find((r) => r.offer.retailerName === 'Samsung Deals Hub').offer.sellerType, 'brand_official');
+  assert.ok(!ranked(j).some((r) => r.offer.retailerName === 'Samsung Deals Hub')); // an unverified shop is held, never ranked
+  const s = j.held.find((r) => r.offer.retailerName === 'Samsung Deals Hub');
+  assert.notEqual(s.offer.sellerType, 'brand_official'); assert.equal(s.unverifiedShop, true);
 });
 
 test('a non-https listing is held at any price with verdict "avoid"', async () => {
@@ -428,7 +425,7 @@ test('without APP_SECRET, a token signed with the built-in demo secret is not ac
 test('pass holder: searches counted against the pass cap, every offer shown', async () => {
   const pass = signToken({ plan: 'day', sid: 'cs_test_matrixpass', exp: Date.now() + 1e9 }, ENV.APP_SECRET);
   const { j } = await compare('Samsung Galaxy S24 FE 256GB', { headers: { 'x-plan-token': pass }, gl: { in: FE_IN() } });
-  assert.deepEqual(j.usage, { used: 1, limit: 10, plan: 'Day pass' }); assert.ok(!j.gated);
+  assert.deepEqual(j.usage, { used: 1, limit: 8, plan: 'Day pass' }); assert.ok(!j.gated);
 });
 
 test('signed-out visitor: daily fresh-search limit then 429', async () => {
