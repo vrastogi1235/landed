@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Billing · Landed</title><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><a class="mark" href="/">landed<i></i></a><nav><a href="/">Home</a><a href="/#pricing">Plans</a></nav></header>
+<main class="legal bill">
+  <p class="kicker">Your account</p>
+  <h1>Billing</h1>
+  <div id="card" class="plancard" aria-live="polite"><p class="mute">Loading your plan</p></div>
+  <p id="msg" class="hint" role="status"></p>
+  <p class="hint">Passes are billed in USD. Questions about a charge go to the contact on the <a href="/terms.html">Terms</a> page. A card payment is handled by Stripe, so Landed never sees your card number.</p>
+</main>
+<footer class="foot"><p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p></footer>
+<script src="billing.js" type="module"></script>
+</body></html>

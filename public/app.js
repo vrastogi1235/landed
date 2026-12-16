@@ -200,15 +200,23 @@ async function checkout(plan) {
   if (!$('#terms').checked) { $('#payMsg').textContent = 'Please tick the Terms box under the plans first.'; $('#terms').focus(); return; }
   if (!user) { pendingPlan = plan; $('#payMsg').textContent = 'Sign in first, it takes one click.'; return openAuth(); }
   track('checkout_start', { plan });
-  $('#payMsg').textContent = 'Opening Stripe';
-  try { location.href = (await api('checkout', { plan, terms: true, ref: myRef() })).url; }
+  $('#payMsg').textContent = 'Opening secure checkout';
+  try { location.href = (await api('checkout', { plan, terms: true, ref: myRef(), autoRenew: !!$('#autoRenew')?.checked })).url; }
   catch (e) { $('#payMsg').textContent = e.message + (e.data?.demo ? ' Payments are not switched on yet.' : ''); }
 }
 async function claimPaid() {
   const id = new URLSearchParams(location.search).get('paid'); if (!id) return;
   history.replaceState(null, '', location.pathname + '#pricing');
-  try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}.`; }
+  try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); localStorage.setItem('landed_sid', id); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}.${s.recurring ? ' It renews automatically. Manage it on the Billing page.' : ''}`; }
   catch (e) { $('#payMsg').textContent = e.message; }
+}
+
+// A renewing pass is extended by Stripe each period: pick up the new expiry quietly (at most once an hour).
+async function refreshPass() {
+  const sid = localStorage.getItem('landed_sid'), last = Number(localStorage.getItem('landed_sidtry') || 0);
+  if (!sid || status?.session?.active || Date.now() - last < 3600000) return;
+  localStorage.setItem('landed_sidtry', String(Date.now()));
+  try { const s = await api('session?id=' + encodeURIComponent(sid), null, 'GET'); localStorage.setItem('landed_plan', s.token); status = await api('status', null, 'GET'); renderPlans(); } catch { /* an ended pass stays ended */ }
 }
 
 // ---------- search ----------
@@ -442,7 +450,7 @@ $('#inviteBtn').addEventListener('click', async () => {
 });
 
 // open a shared link straight into a result
-loadStatus().then(adoptSession).then(claimPaid).then(() => { loadReferral(); loadHistory(); loadPrefs(); }).then(() => {
+loadStatus().then(adoptSession).then(claimPaid).then(refreshPass).then(() => { loadReferral(); loadHistory(); loadPrefs(); }).then(() => {
   const p = new URLSearchParams(location.search), q = p.get('q');
   if (p.get('to') && GUESS[p.get('to')]) $('#dest').value = p.get('to');
   if (q) { $('#q').value = q; resolveInput({ type: 'name', value: q }); }
