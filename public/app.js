@@ -195,7 +195,7 @@ async function loadStatus() {
 }
 
 function renderPlans() {
-  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> once</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button></div>`;
+  const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> per ${p.days === 1 ? 'day' : 'week'}</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button><small class="renew">Renews every ${p.days === 1 ? 'day' : 'week'} until you cancel on the Billing page.</small></div>`;
   $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: ${status.freeSearches} product searches in total, every offer ranked</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="/">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
   $('#plans').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.plan)));
   $('#refPct').textContent = status.referral.percent;
@@ -206,7 +206,7 @@ async function checkout(plan) {
   if (!user) { pendingPlan = plan; $('#payMsg').textContent = 'Sign in first, it takes one click.'; return openAuth(); }
   track('checkout_start', { plan });
   $('#payMsg').textContent = 'Opening secure checkout';
-  try { location.href = (await api('checkout', { plan, terms: true, ref: myRef(), autoRenew: !!$('#autoRenew')?.checked })).url; }
+  try { location.href = (await api('checkout', { plan, terms: true, ref: myRef() })).url; }
   catch (e) { $('#payMsg').textContent = e.message + (e.data?.demo ? ' Payments are not switched on yet.' : ''); }
 }
 async function claimPaid() {

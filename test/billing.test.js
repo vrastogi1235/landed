@@ -100,3 +100,20 @@ test('the billing page is a real page: no inline script, no server text injected
   assert.ok(!/Opening Stripe/.test(readFileSync('public/app.js', 'utf8')));
   assert.deepEqual(Object.values(PLANS).map((p) => p.recurring), ['day', 'week']);
 });
+
+test('checkout always creates a renewing subscription, and the page says so before payment', async () => {
+  const real = globalThis.fetch; let sent = null;
+  try {
+    globalThis.fetch = async (url, o) => { if (String(url).includes('checkout/sessions')) { sent = new URLSearchParams(String(o.body)); return { ok: true, json: async () => ({ id: 'cs_test_x', url: 'https://checkout.stripe.com/c/pay/cs_test_x' }) }; } return { ok: false, status: 500, json: async () => ({}) }; };
+    for (const plan of ['day', 'week']) {
+      sent = null;
+      const r = await call('checkout', { method: 'POST', headers: { authorization: 'Bearer ' + acct() }, body: { plan, terms: true } });
+      assert.equal(r.status, 200); assert.equal(sent.get('mode'), 'subscription');
+      assert.equal(sent.get('line_items[0][price_data][recurring][interval]'), plan);
+    }
+  } finally { globalThis.fetch = real; }
+  const pricing = readFileSync('public/pricing.html', 'utf8'), terms = readFileSync('public/terms.html', 'utf8'), app = readFileSync('public/app.js', 'utf8');
+  assert.match(pricing, /Passes renew automatically/); assert.doesNotMatch(pricing, /do not renew/); assert.doesNotMatch(pricing, /id="autoRenew"/);
+  assert.match(terms, /Passes renew automatically/); assert.match(terms, /Billing page/);
+  assert.match(app, /Renews every/); assert.doesNotMatch(app, /<small> once<\/small>/);
+});

@@ -62,7 +62,7 @@ function render(b, status) {
   }
   const renew = el('a', 'go sm', p.status === 'expired' ? 'Buy a new pass' : p.recurring ? 'Change plan' : 'Renew now'); renew.href = '/pricing.html'; act.append(renew);
   card.append(act);
-  if (!p.recurring && p.status !== 'expired') card.append(el('p', 'hint', 'To renew automatically, tick "Renew my pass automatically" when you buy your next pass.'));
+  if (!p.recurring && p.status !== 'expired') card.append(el('p', 'hint', 'This pass does not renew. Passes bought now renew automatically until you cancel them here.'));
 }
 
 async function load(status) {
