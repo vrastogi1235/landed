@@ -54,6 +54,38 @@ export const S25 = {
   ],
 };
 
+// The owner's live "iPhone 17" test for India (2026-12-16), with the shop labels that were seen and realistic INR prices.
+// Used by test/retailers-india.test.js. BytePe and Circle HQ could not be verified, desertcart is a cross-border reseller and the
+// hyphenated name is a lookalike: none of them may become the winner.
+export const IPHONE17_IN = [
+  ['Apple iPhone 17 256GB Lavender', 82900, 'Apple India'],
+  ['Apple iPhone 17 (256 GB) - Black', 82900, 'Imagine Apple Premium Reseller'],
+  ['iPhone 17 256GB Mist Blue', 82900, 'Maple Store'],
+  ['Apple iPhone 17 256GB Sage', 81900, 'Unicorn'],
+  ['Apple iPhone 17 256GB White', 82900, 'Aptronix'],
+  ['Apple iPhone 17 256GB Black', 82900, 'iPlanet'],
+  ['Apple iPhone 17 (256GB, Black)', 81490, 'Croma'],
+  ['Apple iPhone 17 256 GB Lavender', 82900, 'Reliance Digital'],
+  ['Apple iPhone 17 256GB Sage', 81990, 'Vijay Sales'],
+  ['Apple iPhone 17 (256 GB) - Mist Blue', 82900, 'Amazon.in'],
+  ['Apple iPhone 17 (Black, 256 GB)', 82900, 'Flipkart'],
+  ['Apple iPhone 17 256GB Black', 82900, 'Zepto'],
+  ['Apple iPhone 17 256GB White', 82900, 'Blinkit'],
+  ['Apple iPhone 17 256GB Lavender', 82900, 'Swiggy Instamart'],
+  ['Apple iPhone 17 256GB Black', 79900, 'BytePe'],
+  ['Apple iPhone 17 256GB Sage', 79500, 'Circle HQ'],
+  ['Apple iPhone 17 256GB Black', 78900, 'desertcart.in'],
+  ['Apple iPhone 17 256GB Black', 74900, 'Imagine-Apple-Premium-Reseller-Deals.com'],
+];
+// Samsung Galaxy S25 in India with the same owner names added (authorised resellers, quick commerce, unverified and lookalike).
+export const S25_IN_EXTRA = [
+  ...['Amazon.in', 'Croma', 'Reliance Digital', 'Samsung India', 'Vijay Sales', 'Poorvika', 'Sangeetha Mobiles'].map((s, i) => [`Samsung Galaxy S25 5G (Navy, 12GB RAM, 256GB Storage)`, 80999 - i * 100, s]),
+  ['Samsung Galaxy S25 5G 256GB Navy', 80999, 'Zepto'],
+  ['Samsung Galaxy S25 5G 256GB Icyblue', 80499, 'Aditya Vision'],
+  ['Samsung Galaxy S25 5G 256GB Navy', 77999, 'BytePe'],
+  ['Samsung Galaxy S25 5G 256GB Navy', 76999, 'desertcart.in'],
+];
+
 // Indian market sets per product family, for the query matrix (test/matching-matrix.test.js).
 export const SETS = {
   iphone16: [
