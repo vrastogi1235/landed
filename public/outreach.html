@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landed outreach workspace</title><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
+<body><main class="legal"><h1>Partner outreach</h1>
+<p class="note">Owner only. Enter your ADMIN_TOKEN. It stays in this tab and is sent only to this site's /api/outreachtemplates.</p>
+<p class="note"><b>Nothing is sent from this page.</b> It writes drafts. You read, edit and send each one from your own mailbox. No AI service is called and nothing costs money: drafts come from templates and simple rules. You can paste a draft into Claude yourself to polish it.</p>
+<form id="tf" class="aff"><input id="t" type="password" placeholder="Admin token" autocomplete="off" required><button class="go sm" type="submit">Open</button></form>
+<p id="tmsg" class="hint" role="status"></p>
+
+<div id="ws" hidden>
+<h2>Your details (used in every footer)</h2>
+<form id="sf" class="own-form">
+  <label>Your name <input name="ownerName" maxlength="80"></label>
+  <label>Your reply email (for opt-outs) <input name="ownerEmail" type="email" maxlength="254"></label>
+  <label>Site address <input name="siteUrl" maxlength="200"></label>
+  <label>Postal business address (required by CAN-SPAM) <input name="postalAddress" maxlength="200"></label>
+  <button class="go sm" type="submit">Save</button>
+</form>
+
+<h2>New draft</h2>
+<p class="note">Only use a contact a brand publishes for partnerships, affiliates, press or business enquiries. Paste the page where you found it. Never use personal addresses, guessed addresses or bought lists. Keep it to a handful a day: this page stops at 20 new brands added to the pipeline a day.</p>
+<form id="df" class="own-form">
+  <label>Brand <input name="brand" required maxlength="80"></label>
+  <label>Public business email <input name="email" type="email" maxlength="254"></label>
+  <label>Contact name, if published (optional) <input name="contactName" maxlength="80"></label>
+  <label>Where you found the contact (https page) <input name="sourceUrl" type="url" required maxlength="2048" placeholder="https://brand.example/partners"></label>
+  <label>Product category in words <input name="category" maxlength="60" placeholder="phones"></label>
+  <label>Template <select name="tpl" id="tpl"></select></label>
+  <button class="go sm" type="submit">Make draft</button>
+</form>
+<p id="dmsg" class="hint" role="status"></p>
+<div id="out" hidden class="own-form">
+  <label>Subject <input id="subj" maxlength="200"></label>
+  <label>Body <textarea id="bodyTxt" rows="16"></textarea></label>
+  <p><button class="go sm" type="button" id="copy">Copy</button> <a class="go sm" id="mail" href="#">Open in my mail app</a> <button class="go sm" type="button" id="dl">Download .eml</button> <button class="go sm ghosty" type="button" id="track">Add to pipeline</button></p>
+</div>
+
+<h2>Paste a reply</h2>
+<form id="rf" class="own-form">
+  <label>Which brand replied? <select id="who"></select></label>
+  <label>Their reply <textarea id="reply" rows="6" maxlength="20000"></textarea></label>
+  <button class="go sm" type="submit">Read reply</button>
+</form>
+<p id="rmsg" class="hint" role="status"></p>
+
+<h2>Pipeline</h2>
+<p class="note">Stored only in this browser (localStorage). Another browser or device will not see it, and clearing site data deletes it. Export a CSV to keep a copy.</p>
+<p><button class="go sm" type="button" id="csv">Export CSV</button></p>
+<div id="pipe"></div>
+
+<h2>Do not contact</h2>
+<p class="note">One brand, email or domain per line. Drafts are refused for anything on this list. Opt-outs are added for you.</p>
+<form id="nf" class="own-form"><textarea id="dnc" rows="6"></textarea><button class="go sm" type="submit">Save list</button></form>
+</div>
+</main><script src="outreach.js" type="module"></script></body></html>

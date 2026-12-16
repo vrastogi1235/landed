@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advertise and partner with Landed</title>
+<meta name="description" content="How brands can work with Landed: an official price feed, a Verified partner badge earned with documents, and clearly labelled Sponsored slots. Nobody can pay to rank higher.">
+<meta name="theme-color" content="#FFD92E">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://landed-wheat.vercel.app/partners.html">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/" aria-label="Landed home">landed<i></i></a>
+  <nav><a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/partners.html">Partners</a></nav>
+</header>
+
+<main class="legal">
+<h1>Advertise and partner with Landed</h1>
+<p>Landed ranks sellers by the final landed price (price, shipping, duty, tax and currency) and a visible trust checklist. <b>Nobody can pay to rank higher, and that includes our partners.</b> This page explains what brands can do instead, and the rules we keep.</p>
+
+<h2>The rules</h2>
+<ul>
+  <li>Payment never changes the order of results, the winner, or any "cheapest" label. Ranking reads price and trust only.</li>
+  <li>Paid placements always carry the word <b>Sponsored</b>, sit in a separate box outside the ranked results, and use <code>rel="sponsored nofollow"</code> links.</li>
+  <li>Sponsored copy may not claim to be the cheapest, the best, number one or recommended.</li>
+  <li>The Verified partner badge is earned with documents. It is never sold, and it is removed if the facts change.</li>
+  <li>We do not take payment on this site. If you choose a paid option, we send an invoice by email after a person has reviewed your application.</li>
+  <li>We follow advertising disclosure rules, including ASCI guidance in India, the FTC Endorsement Guides in the US and the CAP Code enforced by the ASA in the UK.</li>
+</ul>
+
+<h2>Three ways to work with us</h2>
+<div id="tiers">
+  <h3>Verified partner badge</h3><p>Free. Earned by passing our trust checklist with documents. Never sold and never a ranking boost.</p>
+  <h3>Sponsored slot</h3><p>A clearly labelled Sponsored card shown apart from the ranked results. Never the winner and never called cheapest.</p>
+  <h3>Official price feed</h3><p>Your real prices and stock, shown with the source marked as your feed and ranked exactly like every other offer.</p>
+</div>
+<p class="note">We do not publish audience numbers on this page. If you need them, ask and we will share figures from our own records.</p>
+
+<h2>What a Sponsored slot looks like</h2>
+<div id="sponsoredDemo"><p class="note">No sponsored placements are running right now.</p></div>
+
+<h2>Apply</h2>
+<p class="note">Business contact details only: your company, your name and a work email. We read every application by hand and keep it for up to 12 months. We never sell or share it.</p>
+<form id="pf" class="own-form" novalidate>
+  <label>Company <input name="company" required minlength="2" maxlength="100" autocomplete="organization"></label>
+  <label>Your name <input name="contactName" required minlength="2" maxlength="80" autocomplete="name"></label>
+  <label>Work email <input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+  <label>Company website (https) <input name="website" type="url" required maxlength="2048" placeholder="https://"></label>
+  <label>Main product category <select name="category" required>
+    <option value="">Choose</option><option value="phone">Phones</option><option value="laptop">Laptops and tablets</option><option value="audio">Audio</option><option value="watch">Watches</option><option value="camera">Cameras</option><option value="console">Game consoles</option><option value="tv">TVs</option><option value="sneakers">Footwear</option><option value="clothing">Clothing</option><option value="appliance">Small appliances</option><option value="general">Other</option>
+  </select></label>
+  <label>Price feed link, if you have one (https, optional) <input name="feedUrl" type="url" maxlength="2048" placeholder="https://"></label>
+  <fieldset><legend>What are you interested in?</legend>
+    <label><input type="checkbox" style="display:inline;width:auto;margin-right:8px" name="tiers" value="feed"> Official price feed</label>
+    <label><input type="checkbox" style="display:inline;width:auto;margin-right:8px" name="tiers" value="sponsored"> Sponsored slot</label>
+    <label><input type="checkbox" style="display:inline;width:auto;margin-right:8px" name="tiers" value="verified"> Verified partner review (free, documents needed)</label>
+  </fieldset>
+  <label>Anything else (optional) <textarea name="message" maxlength="1000" rows="4"></textarea></label>
+  <label hidden aria-hidden="true">Leave this empty <input name="hp" tabindex="-1" autocomplete="off"></label>
+  <label><input type="checkbox" style="display:inline;width:auto;margin-right:8px" name="agree"> You may email me about this request. I understand payment never changes the ranking.</label>
+  <button class="go sm" type="submit">Send application</button>
+  <p id="pfMsg" class="hint" role="status"></p>
+</form>
+</main>
+
+<footer class="foot">
+  <p class="affline">Some links on Landed are affiliate links: if you buy through one we may earn a commission at no extra cost to you, and it never changes our ranking. As an Amazon Associate we earn from qualifying purchases.</p>
+  <p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p>
+</footer>
+<script src="partners.js" type="module"></script>
+</body>
+</html>

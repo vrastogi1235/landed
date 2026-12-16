@@ -1,0 +1,43 @@
+{
+  "_about": "Outreach drafts for the owner-only workspace (public/outreach.html). The site never sends email: the owner reviews, edits and sends each draft from their own mailbox. Merge fields are {{name}}. Unknown or empty fields show as [name] so a gap is visible before sending. The compliance footer is added to every template whose footer is true.",
+  "fields": ["brand", "contactName", "category", "sourceUrl", "ownerName", "ownerEmail", "siteUrl", "postalAddress", "rateSponsored", "rateFeed"],
+  "footer": "--\nYou are receiving this one business email because {{brand}} lists this address as a partnership or business contact at {{sourceUrl}}. To stop any further emails, reply \"unsubscribe\" or use this link: mailto:{{ownerEmail}}?subject=Unsubscribe and we will not contact you again.\n{{ownerName}}, Landed, {{postalAddress}}",
+  "templates": {
+    "first_touch": {
+      "name": "First touch",
+      "footer": true,
+      "subject": "Listing {{brand}} prices on Landed",
+      "body": "Hi {{contactName}},\n\nI run Landed ({{siteUrl}}), a price comparison site that shows shoppers the final landed price of a product (shipping, duty, tax and currency included) and a visible trust checklist for each seller.\n\nI found your partnership contact at {{sourceUrl}} and wanted to ask whether {{brand}} would like its official prices shown on Landed for {{category}}.\n\nOne thing up front: nobody can pay to rank higher on Landed, partners included. Results are ordered by landed price and trust only. What we do offer:\n- An official price feed, so shoppers see your real, current prices and stock.\n- A Verified partner badge, earned by passing our checklist with documents. It is not for sale.\n- An optional, clearly labelled Sponsored slot, shown separately from the ranked results.\n\nThe details and the rules are at {{siteUrl}}/partners.html. Could you point me to the right person, or reply if you would like to talk?\n\nThanks,\n{{ownerName}}"
+    },
+    "follow_up": {
+      "name": "Follow-up (send at most one)",
+      "footer": true,
+      "subject": "Re: Listing {{brand}} prices on Landed",
+      "body": "Hi {{contactName}},\n\nA short follow-up on my note about showing {{brand}}'s official prices on Landed. If it is not a fit, no reply is needed and I will not write again about this.\n\nThe program details are at {{siteUrl}}/partners.html.\n\nThanks,\n{{ownerName}}"
+    },
+    "reply_interest": {
+      "name": "Reply to interest",
+      "footer": true,
+      "subject": "Re: Landed partner program for {{brand}}",
+      "body": "Hi {{contactName}},\n\nThanks for getting back to me. The next steps are simple:\n1. Fill in the short form at {{siteUrl}}/partners.html (company, business contact, category, and your feed link if you have one).\n2. For the Verified partner badge, send proof that you are the brand or an authorised retailer, your return policy, and your warranty terms for each country you ship to.\n3. If you want a Sponsored slot or feed hosting, I will send you an invoice. Nothing is charged through the site.\n\nTo be clear, none of this changes where your offers rank. That is always the landed price and the trust checklist.\n\nBest,\n{{ownerName}}"
+    },
+    "reply_price": {
+      "name": "Reply to a price question",
+      "footer": true,
+      "subject": "Re: Landed rates for {{brand}}",
+      "body": "Hi {{contactName}},\n\nThanks for asking. Current rates:\n- Sponsored slot: {{rateSponsored}}\n- Official price feed checking and hosting: {{rateFeed}}\n- Verified partner badge: free, earned with documents, and it cannot be bought.\n\nPayment buys a labelled Sponsored placement and feed checking and hosting. It never buys a ranking position or a \"cheapest\" or \"best\" label.\n\nI am happy to send a written quote and an invoice once you tell me which option suits you.\n\nBest,\n{{ownerName}}"
+    },
+    "polite_decline": {
+      "name": "Polite decline (they want paid ranking)",
+      "footer": true,
+      "subject": "Re: {{brand}} and ranking on Landed",
+      "body": "Hi {{contactName}},\n\nThank you for the interest. I have to say no to paid ranking or a paid top position. Landed orders results by final landed price and the trust checklist only, and that is the promise we make to shoppers. Advertising rules also require paid placement to be clearly labelled as an ad.\n\nWhat I can offer instead is an official price feed, so your real prices compete fairly, and a clearly labelled Sponsored slot outside the ranked results. Details: {{siteUrl}}/partners.html.\n\nBest,\n{{ownerName}}"
+    },
+    "optout_ack": {
+      "name": "Opt-out acknowledgement",
+      "footer": false,
+      "subject": "Re: Unsubscribe confirmed",
+      "body": "Hi,\n\nConfirmed: I have removed {{brand}} from my contact list and will not email you again about the Landed partner program. Sorry for the interruption.\n\n{{ownerName}}, Landed"
+    }
+  }
+}

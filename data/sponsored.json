@@ -1,0 +1,18 @@
+{
+  "_schema": {
+    "about": "Paid Sponsored slots. Shown ONLY in a separate, labelled area (partners page now; category pages and beside results later). Never read by lib/compare.js or lib/trust.js, so never ranked, never the winner. lib/partners.js validates every item at load and drops bad ones.",
+    "fields": {
+      "id": "required, a-z 0-9 and dashes, 3 to 40 characters, unique",
+      "advertiser": "required, the paying brand's name, 2 to 80 characters",
+      "title": "required, 3 to 80 characters, no ranking or price-superiority claims (cheapest, lowest, best price, #1, top rated, winner, guaranteed)",
+      "blurb": "optional, up to 160 characters, same claim rules",
+      "url": "required, https only, the brand's own page",
+      "category": "required, one of: phone, laptop, audio, watch, camera, console, tv, sneakers, clothing, appliance, general",
+      "start": "required, YYYY-MM-DD, first day shown",
+      "end": "required, YYYY-MM-DD, last day shown, on or after start",
+      "invoiceRef": "optional, your own invoice number, never shown to visitors"
+    },
+    "label": "Always the word Sponsored. It is added by the code, not taken from this file, so it cannot be removed or reworded here."
+  },
+  "items": []
+}

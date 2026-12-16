@@ -1,0 +1,29 @@
+{
+  "_about": "Placeholder rate card. Prices are null on purpose: the owner sets them in env PARTNER_RATES (JSON, tier id to text, for example {\"sponsored\":\"INR 4,000 a month\"}). A null price shows as 'Rates on request'. Never add audience or traffic numbers here: any audience figure must come from the owner-only /api/stats and be added by hand after checking it.",
+  "tiers": [
+    {
+      "id": "verified",
+      "name": "Verified partner badge",
+      "paid": false,
+      "price": null,
+      "what": "A badge shown on your offers when you pass our trust checklist with documents: proof you are the brand or an authorised retailer, your written return policy, and your warranty terms for each country you ship to.",
+      "never": "It cannot be bought. It is a trust fact, so it is earned with documents and removed if the facts stop being true. It never moves you up the ranking."
+    },
+    {
+      "id": "sponsored",
+      "name": "Sponsored slot",
+      "paid": true,
+      "price": null,
+      "what": "A clearly labelled Sponsored card in a separate box on the partners page and, later, on category pages and beside (never inside) results.",
+      "never": "Never counted as the winner, never placed inside the ranked list, never described as cheapest, best or recommended."
+    },
+    {
+      "id": "feed",
+      "name": "Official price feed",
+      "paid": true,
+      "price": null,
+      "what": "Send your real prices and stock as a JSON or CSV feed. We check it and show your offers with the source marked as your feed, so shoppers see current prices.",
+      "never": "Feed offers are ranked exactly like every other offer: by final landed price and the trust checklist. The fee pays for checking and hosting the feed, not for position."
+    }
+  ]
+}
