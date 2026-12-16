@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landed browser extension: is it cheaper delivered elsewhere?</title>
+<meta name="description" content="A Chrome extension that, on a supported shop's product page, checks whether a trusted seller in another shop or country is cheaper once shipping, duty, tax and currency are added.">
+<meta name="theme-color" content="#FFD92E">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://landed-wheat.vercel.app/extension.html">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/" aria-label="Landed home">landed<i></i></a>
+  <nav><a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/extension.html">Extension</a></nav>
+</header>
+
+<main class="legal">
+<p class="kicker">Browser extension for Chrome</p>
+<h1>Is it cheaper delivered from somewhere else?</h1>
+<p>On a product page at a supported shop, Landed shows a small "Check cheaper on Landed" button. Click it and Landed compares trusted sellers in other shops and countries at the price that actually lands at your door: item, shipping, import duty, tax and currency conversion. If nothing trusted is cheaper, it says so.</p>
+
+<div role="region" id="get" aria-labelledby="getH">
+<h2 id="getH">Get the extension</h2>
+<p id="storeBox" hidden><a class="go" id="storeBtn" href="#" rel="noopener">Add to Chrome</a></p>
+<div id="devBox">
+  <p><a class="go" id="zipBtn" href="/downloads/landed-extension.zip" download>Download for developers (zip)</a></p>
+  <p class="mute">Chrome Web Store listing coming soon. Until then you can load the extension yourself:</p>
+  <ol>
+    <li>Download the zip above and unzip it into a folder.</li>
+    <li>Open <code>chrome://extensions</code> in Chrome and switch on <b>Developer mode</b> (top right).</li>
+    <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+    <li>Open a product page on a supported shop and look for the yellow button at the bottom right.</li>
+  </ol>
+</div>
+<p class="mute">Supported shops: <span id="shops">Amazon (India, US, UK, Germany, UAE), Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt and noon.</span></p>
+</div>
+
+<div role="region" aria-labelledby="connH">
+<h2 id="connH">Connect your Landed account</h2>
+<p>Signed out, the extension gets a few checks a day. Connect it to use a pass you bought: a pass gives more checks a day and allows auto-check. A free account without a pass has the same free trial as the site (2 full comparisons in total), so connect a free account only if you want those full comparisons. This sends your current sign-in token (it expires in about an hour) to the extension on this device only. We never send your password, and the extension never holds a Landed secret key.</p>
+<p><button type="button" class="go sm" id="connectBtn">Connect extension</button> <button type="button" class="go sm ghosty" id="disconnectBtn">Disconnect</button></p>
+<p id="connMsg" class="note" role="status" hidden></p>
+</div>
+
+<div role="region" aria-labelledby="readH">
+<h2 id="readH">What the extension reads, and what it sends</h2>
+<ul>
+  <li><b>Where it runs:</b> only on the shops listed above. On any other site it does nothing.</li>
+  <li><b>What it reads:</b> on a product page, the product's name, brand, model, barcode number (GTIN), price and currency, from the page's own product data. It does not read your browsing history, other tabs, other sites, search pages, forms, or anything you type.</li>
+  <li><b>When it sends:</b> only when you click its button, or, if you hold a pass and switch on auto-check, when you open a product page.</li>
+  <li><b>What it sends to Landed:</b> those product fields, the shop's host name (for example <code>amazon.in</code>, never the full page address), the country you chose, and your sign-in token if you connected it.</li>
+  <li><b>What it stores on your device:</b> your country, the auto-check setting and the short-lived sign-in token. You can delete them from the extension's settings.</li>
+  <li><b>What we keep:</b> the same as a search on this site: a cached result for the product, not tied to you, and daily counters under a hashed account or network ID. We do not sell data.</li>
+</ul>
+<p>Read the full <a href="/extension-privacy.html">extension privacy policy</a>.</p>
+</div>
+
+<div role="region" aria-labelledby="moneyH">
+<h2 id="moneyH">How Landed earns from the extension</h2>
+<ul>
+  <li>Links to a <b>cheaper</b> trusted shop may be affiliate links: if you click one and buy, Landed may earn a commission. It costs you nothing, it never changes the ranking, and the panel says so next to the links.</li>
+  <li>The extension never changes the page you are on, never replaces another site's affiliate code or cookie, and never adds a link you did not click. Amazon links are never tagged by the extension.</li>
+  <li>Passes from the <a href="/pricing.html">Plans</a> page give more checks a day and allow auto-check.</li>
+</ul>
+</div>
+</main>
+
+<footer class="foot">
+  <p class="affline">Some links on Landed are affiliate links: if you buy through one we may earn a commission at no extra cost to you, and it never changes our ranking.</p>
+  <p>Duty and tax are estimates. Landed only compares offers: we are not the seller.</p>
+  <p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/extension-privacy.html">Extension privacy</a></p>
+</footer>
+<script src="extension.js" type="module"></script>
+</body>
+</html>

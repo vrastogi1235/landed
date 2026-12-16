@@ -91,7 +91,7 @@ test('plans: stripe params, test-key guard, token signing and expiry', () => {
   const f = stripeParams('week', { successUrl: 's', cancelUrl: 'c', meta: { ref: 'ABCDEFGH', none: null } });
   assert.equal(f.get('mode'), 'payment'); assert.equal(f.get('line_items[0][price_data][unit_amount]'), String(PLANS.week.cents));
   assert.equal(f.get('metadata[ref]'), 'ABCDEFGH'); assert.equal(f.get('metadata[none]'), null);
-  assert.deepEqual([PLANS.day.searches, PLANS.week.searches], [10, 70]); assert.ok(!('pro' in PLANS));
+  assert.deepEqual([PLANS.day.searches, PLANS.week.searches], [10, 30]); assert.ok(!('pro' in PLANS));
   assert.throws(() => stripeParams('nope', {}));
   assert.throws(() => assertTestKey('sk_live_abc')); assert.throws(() => assertTestKey('')); assert.doesNotThrow(() => assertTestKey('sk_test_abc')); assert.doesNotThrow(() => assertTestKey('rk_test_abc')); assert.throws(() => assertTestKey('rk_live_abc'));
   const t = signToken({ plan: 'week', exp: 2000 }, 'secret');
@@ -113,7 +113,8 @@ test('anonymous results keep only the winner; withheld data is absent, not hidde
   const offers = [{ ...good, id: 'a', price: 120 }, { ...good, id: 'b', price: 90 }, { ...good, id: 'c', price: 50, sellerType: 'gray_market' }];
   const r = limitForAnon(compareOffers(offers, 'US', R));
   assert.equal(r.winner.offer.id, 'b'); assert.deepEqual([r.others.length, r.held.length, r.saving, r.cheaperButHeld], [0, 0, null, null]);
-  assert.deepEqual(r.locked, { others: 1, held: 1, cheaperHeld: true });
+  assert.deepEqual(r.locked, { others: 1, held: 1, cheaperHeld: true, forwarderOnly: 0 }); // forwarderOnly: additive field, withheld like the rest
+  assert.deepEqual([r.forwarderOnly, r.hidden], [[], []]);
   assert.ok(!JSON.stringify(r).includes('"id":"a"') && !JSON.stringify(r).includes('"id":"c"'));
 });
 

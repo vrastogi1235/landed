@@ -58,7 +58,7 @@ test('direct product link: matched by seller name, shipping read, and the key is
 test('end to end: asks for the size, then ranks that size with direct links, and no internal address or key reaches the browser', async () => {
   const real = globalThis.fetch;
   const search = { shopping_results: [
-    { title: 'Converse Chuck 70 Low Isabel Marant Vanilla White, UK 8', extracted_price: 49311, source: 'Side Kicks', product_link: 'https://www.google.com/a', serpapi_immersive_product_api: 'https://serpapi.com/search.json?engine=google_immersive_product&page_token=A' },
+    { title: 'Converse Chuck 70 Low Isabel Marant Vanilla White, UK 8', extracted_price: 49311, source: 'Superkicks', /* was 'Side Kicks', an unknown shop: now hidden, so it can no longer supply a size option's from-price */ product_link: 'https://www.google.com/a', serpapi_immersive_product_api: 'https://serpapi.com/search.json?engine=google_immersive_product&page_token=A' },
     { title: 'Converse Chuck 70 Low Isabel Marant Vanilla White, UK 10', extracted_price: 14308, source: 'Culture Circle', product_link: 'https://www.google.com/b', serpapi_immersive_product_api: 'https://serpapi.com/search.json?engine=google_immersive_product&page_token=B' },
     { title: 'Converse Chuck 70 Low Isabel Marant Vanilla White, UK 10', extracted_price: 16000, source: 'StockX', product_link: 'https://www.google.com/c', serpapi_immersive_product_api: 'https://serpapi.com/search.json?engine=google_immersive_product&page_token=C' },
   ] };

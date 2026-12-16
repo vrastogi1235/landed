@@ -158,10 +158,16 @@ test('book: paperback and hardcover are never ranked together', async () => {
   assert.ok(!(/paperback/i.test(t) && /hardcover/i.test(t)));
 });
 
-test('generic product with no attributes (GB): known shops ranked, an unknown cheaper shop held back with reasons', async () => {
-  const { j } = await compare('Ember Steel Kettle', { dest: 'GB', gl: { uk: res([it('Ember Steel Kettle 1.7L', 34, 'Argos'), it('Ember Steel Kettle', 31, 'John Lewis'), it('Ember Steel Kettle', 25, 'Kettle Bargains Ltd')]) } });
+// Updated for docs/LISTING-QUALITY.md: an unknown standalone shop used to be shown as "cheaper, but held". It is now hidden from
+// visitors, counted with its reason, and listed only for the owner (SHOW_HIDDEN=1 or the admin token).
+test('generic product with no attributes (GB): known shops ranked, an unknown cheaper shop hidden and counted', async () => {
+  const gl = { uk: res([it('Ember Steel Kettle 1.7L', 34, 'Argos'), it('Ember Steel Kettle', 31, 'John Lewis'), it('Ember Steel Kettle', 25, 'Kettle Bargains Ltd')]) };
+  const { j } = await compare('Ember Steel Kettle', { dest: 'GB', gl });
   assert.equal(j.winner.offer.retailerName, 'John Lewis'); assert.equal(j.winner.landed.currency, 'GBP');
-  assert.equal(j.cheaperButHeld.offer.retailerName, 'Kettle Bargains Ltd'); assert.equal(j.cheaperButHeld.trust.verdict, 'unverified');
+  assert.equal(j.cheaperButHeld, null); assert.ok(![...ranked(j), ...j.held].some((r) => r.offer.retailerName === 'Kettle Bargains Ltd'));
+  assert.equal(j.quality.hidden, 1); assert.deepEqual(j.quality.hiddenReasons, { 'unverified-shop': 1 }); assert.deepEqual(j.hidden, []);
+  const owner = await compare('Ember Steel Kettle', { dest: 'GB', gl, env: { SHOW_HIDDEN: '1' } });
+  assert.equal(owner.j.hidden[0].offer.retailerName, 'Kettle Bargains Ltd'); assert.equal(owner.j.hidden[0].hiddenReason, 'unverified-shop');
 });
 
 // ---------------------------------------------------------------- condition
@@ -201,8 +207,10 @@ test('brand store inferred from the shop name, and labelled as inferred', async 
 
 test('a third-party shop whose name merely contains the brand is not scored as the brand store', async () => {
   const { j } = await compare('Samsung Galaxy S24 FE 256GB', { gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 35999, 'Samsung Deals Hub'), it('Samsung Galaxy S24 FE 256GB', 40999, 'Croma')]) } });
-  const s = [...ranked(j), ...j.held].find((r) => r.offer.retailerName === 'Samsung Deals Hub');
-  assert.notEqual(s.offer.sellerType, 'brand_official');
+  assert.ok(![...ranked(j), ...j.held].some((r) => r.offer.retailerName === 'Samsung Deals Hub')); // updated: unknown shops are now hidden, not held
+  assert.equal(j.quality.hiddenReasons['unverified-shop'], 1);
+  const { j: o } = await compare('Samsung Galaxy S24 FE 256GB', { env: { SHOW_HIDDEN: '1' }, gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 35999, 'Samsung Deals Hub'), it('Samsung Galaxy S24 FE 256GB', 40999, 'Croma')]) } });
+  assert.notEqual(o.hidden.find((r) => r.offer.retailerName === 'Samsung Deals Hub').offer.sellerType, 'brand_official');
 });
 
 test('a non-https listing is held at any price with verdict "avoid"', async () => {
@@ -230,12 +238,21 @@ test('a price-comparison site is not treated as a seller', async () => {
 });
 
 // ---------------------------------------------------------------- countries, landed cost, duty, tax, FX
-test('foreign listing that lands cheaper is held (shipping to you unconfirmed) and reported as cheaper-but-held', async () => {
+// Updated: Best Buy delivers only within the US (its own help page), so for India it is no longer "cheaper, but held".
+// It goes to the "Needs a forwarder" lane, with no landed total, because its price before fees beats the best direct option.
+test('foreign listing from a US-only shop that lands cheaper goes to the forwarder lane, never held or ranked', async () => {
   const { j } = await compare('Samsung Galaxy S24 FE 256GB', { gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 38999, 'Croma')]), us: res([it('Samsung Galaxy S24 FE 256GB', 299, 'Best Buy')]) } });
-  assert.equal(j.winner.offer.retailerName, 'Croma');
-  assert.equal(j.cheaperButHeld.offer.retailerName, 'Best Buy');
+  assert.equal(j.winner.offer.retailerName, 'Croma'); assert.equal(j.cheaperButHeld, null);
+  assert.ok(![...ranked(j), ...j.held].some((r) => r.offer.retailerName === 'Best Buy'));
+  const f = j.forwarderOnly[0];
+  assert.equal(f.offer.retailerName, 'Best Buy'); assert.equal(f.landed, undefined); assert.equal(f.price, 299); assert.equal(f.forwarderUrl, '/ship-to-me.html');
+  assert.match(f.note, /only delivers within the United States\. To get it to India you would send it to a parcel forwarder first/);
+});
+test('a foreign listing whose delivery is unknown stays held, labelled "Delivery to you not confirmed"', async () => {
+  const { j } = await compare('Samsung Galaxy S24 FE 256GB', { gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 38999, 'Croma')]), us: res([it('Samsung Galaxy S24 FE 256GB', 299, 'Micro Center')]) } });
+  assert.equal(j.cheaperButHeld.offer.retailerName, 'Micro Center');
   assert.equal(j.cheaperButHeld.landed.total, 33288.57); // 299 USD x 85 + 11% personal-import duty + 18% IGST, sample rates
-  assert.match(j.cheaperButHeld.heldReason, /ships to your country/);
+  assert.match(j.cheaperButHeld.heldReason, /^Delivery to you not confirmed.*ships to your country/); assert.equal(j.cheaperButHeld.deliveryConfirmed, false);
 });
 
 const OWN = (o) => ({ url: 'https://shop.example/item', country: 'US', price: 100, currency: 'USD', shipping: 10, retailerName: 'Test Shop', sellerType: 'authorised_retailer', returnDays: 30, warrantyValidInDest: true, buyerProtection: true, ...o });

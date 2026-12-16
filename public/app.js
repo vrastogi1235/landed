@@ -326,7 +326,7 @@ async function compare(query, offers, fresh = false) {
 const KIND = { refurb_platform: 'Refurbished platform', resale_platform: 'Resale platform', retailer: 'Specialist retailer' };
 const tag = (t, cls) => `<span class="chip ${cls || t}">${esc(t)}</span>`;
 const COUNTRY = { IN: 'India', US: 'United States', GB: 'United Kingdom', DE: 'Germany', AE: 'UAE' };
-const ST = { trusted: ['Trusted', '✓', 'ok'], noship: ['Import: shipping to you not confirmed', '?', 'mid'], unverified: ['Unverified seller', '!', 'mid'], caution: ['Caution', '!', 'mid'], held: ['Held back', '✕', 'no'] };
+const ST = { trusted: ['Trusted', '✓', 'ok'], noship: ['Delivery to you not confirmed', '?', 'mid'], unverified: ['Unverified seller', '!', 'mid'], caution: ['Caution', '!', 'mid'], held: ['Held back', '✕', 'no'] };
 const stChip = (st) => `<span class="st st-${st}"><i aria-hidden="true">${ST[st][1]}</i> ${ST[st][0]}</span>`;
 const stampOf = (st) => ({ trusted: ['CLEARED', 'ok'], noship: ['IMPORT?', 'mid'], unverified: ['UNVERIFIED', 'mid'], caution: ['CAUTION', 'mid'], held: ['HELD', 'no'] }[st]);
 const shipText = (o) => o.shippingKnown === false ? `Shipping not stated, not in the total` : o.shipping ? `Shipping ${money(o.shipping, o.currency)}` : 'Free shipping';
@@ -343,8 +343,8 @@ function bits(row, dest) {
   const asOf = /^\d{4}-\d\d-\d\dT/.test(o.priceAsOf || '') ? 'checked ' + new Date(o.priceAsOf).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'as of ' + (o.priceAsOf || 'unknown');
   const label = o.source === 'demo' ? 'Sample link (not a real listing)' : o.directLink === false ? 'See listing (opens Google Shopping first)' : 'Go to ' + esc(o.retailerName);
   const buy = L.ok ? `<a class="buy ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow">${label}</a>${L.affiliate ? '<span class="aff-note">Affiliate link</span>' : ''}` : '';
-  const delivery = o.country === dest || !o.country ? '' : `<div class="meter">Imported from ${esc(COUNTRY[o.country] || o.country)}. ${o.shipsToDest === true ? 'The seller ships to your country.' : '<b>We could not confirm this seller ships to your country.</b>'}</div>`;
-  const notes = `${row.linkNote ? `<div class="meter">${esc(row.linkNote)}</div>` : ''}${o.sizeUnconfirmed ? '<div class="meter">Size not stated in the listing: pick your size on the seller\'s page.</div>' : ''}${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}${delivery}<div class="meter">${money(o.price, o.currency)} + ${esc(shipText(o))} · ${esc(asOf)}${o.productPageChecked ? ' · seller page checked' : ''}</div>`;
+  const delivery = o.country === dest || !o.country ? '' : `<div class="meter">Imported from ${esc(COUNTRY[o.country] || o.country)}. ${o.shipsToDest === true || row.deliveryConfirmed === true ? 'The seller ships to your country.' : '<b>Delivery to you not confirmed.</b> We could not confirm this seller ships to your country.'}</div>`;
+  const notes = `${row.stock === 'preorder' ? '<div class="meter"><b>Pre-order or back-order:</b> not in stock to ship now, so it is never our pick.</div>' : ''}${row.linkNote ? `<div class="meter">${esc(row.linkNote)}</div>` : ''}${o.sizeUnconfirmed ? '<div class="meter">Size not stated in the listing: pick your size on the seller\'s page.</div>' : ''}${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}${delivery}<div class="meter">${money(o.price, o.currency)} + ${esc(shipText(o))} · ${esc(asOf)}${o.productPageChecked ? ' · seller page checked' : ''}</div>`;
   const trust = `<div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div>${row.heldReason ? `<p class="heldwhy">${esc(row.heldReason)}</p>` : ''}<ul class="why">${why}</ul>${sv}${buy}`;
   return { lines, notes, trust, buyOnly: L.ok ? `<a class="buy sm ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow" aria-label="${o.directLink === false ? 'See listing for' : 'Go to'} ${esc(o.retailerName)}, ${esc(o.sellerName || '')}">${o.directLink === false ? 'See listing' : 'Go to shop'}</a>` : '' };
 }
@@ -401,7 +401,10 @@ function specialistsBlock(j) {
 const chip = (t) => `<span class="chip">${esc(t)}</span>`;
 function metaBlock(j) {
   const a = j.attrs, bits = a ? [a.brand && a.brand[0].toUpperCase() + a.brand.slice(1), a.storageGB && fmtGB(a.storageGB), a.ramGB && a.ramGB + 'GB RAM', a.colours?.[0], ...(a.variants || []), a.network && a.network.toUpperCase()].filter(Boolean) : [];
-  const stamp = j.checkedAt ? `<span class="checked">Prices checked ${esc(new Date(j.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}${j.cacheHit ? ' (recent check)' : ''}</span><button type="button" class="linkbtn" id="refreshBtn">Check again now</button>` : '';
+  const hm = (t) => esc(new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  // "Prices and stock checked HH:MM" only when the winner's own page was read; otherwise say plainly that stock is not confirmed.
+  const sc = j.stockCheck, ok = sc?.winnerChecked && sc.winnerStock === 'in';
+  const stamp = j.checkedAt ? `<span class="checked">${ok ? `Prices and stock checked ${hm(sc.checkedAt)}` : `Prices checked ${hm(j.checkedAt)}`}${j.cacheHit ? ' (recent check)' : ''}${sc && j.winner && !ok ? ', stock not confirmed' : ''}</span><button type="button" class="linkbtn" id="refreshBtn">Check again now</button>` : '';
   const phone = a?.category === 'phone' && (j.held || []).some((r) => r.offer.country !== j.dest) ? '<p class="hint">Phones sold in other countries can have different model numbers, network bands and warranty terms. Check before you import one.</p>' : '';
   return (bits.length || stamp ? `<div class="meta">${bits.map(chip).join('')}${stamp}</div>` : '') + phone;
 }
@@ -455,7 +458,7 @@ function renderHelp(j, query) {
 let listState = null, view = { ...DEFAULT_VIEW }, shown = {}, painted = [];
 const SECTION = { new: 'New units', refurbished: 'Refurbished', used: 'Used' };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const summaryLine = (j) => j.winner ? `Cheapest trusted offer ${money(j.winner.landed.total, j.currency)} at ${j.winner.offer.retailerName}.${j.gated ? '' : ' Use the sort and filter controls to explore the list.'}` : j.gated ? 'Results ready.' : 'No trusted seller found. Offers are listed below, each marked with why it is not trusted.';
+const summaryLine = (j) => j.winner ? `Cheapest trusted offer that delivers to you ${money(j.winner.landed.total, j.currency)} at ${j.winner.offer.retailerName}.${j.gated ? '' : ' Use the sort and filter controls to explore the list.'}` : j.gated ? 'Results ready.' : 'No trusted seller found. Offers are listed below, each marked with why it is not trusted.';
 function controlsHtml(f) {
   const n = Object.values(f.conds).reduce((a, b) => a + b, 0); if (n < 4) return '';
   const tog = (name, val, label, count) => `<label class="tog"><input type="checkbox" name="${name}" value="${esc(val)}"> ${esc(label)} <span>${count}</span></label>`;
@@ -464,7 +467,29 @@ function controlsHtml(f) {
   const tr = f.trusted && f.other ? `<label class="tog tonly"><input type="checkbox" name="trusted"> Trusted only <span>${f.trusted}</span></label>` : '';
   return `<form id="ctl" class="ctl" aria-label="Sort and filter offers"><label class="ctl-sort">Sort by<select name="sort"><option value="price">Landed price, trusted first (default)</option><option value="trust">Trust score</option><option value="all">Landed price, all offers</option></select></label>${conds}${ctr}${tr}<button type="button" class="linkbtn" id="resetView" hidden>Reset filters</button><p id="viewCount" class="count" aria-hidden="true"></p></form>`;
 }
-const DIVIDER = 'Not trusted: unverified sellers, imports we cannot confirm will ship to you, and offers held back';
+const DIVIDER = 'Not trusted: unverified sellers and offers held back';
+// Listing quality (lib/compare.js, docs/LISTING-QUALITY.md). Imports whose delivery is not confirmed sit in their own box, never
+// counted as available; shops that do not deliver here are in the forwarder lane; hidden listings are counted, listed only for the owner.
+const unconfirmed = (r) => r.deliveryConfirmed === false;
+function unconfirmedBlock(rows, dest) {
+  if (!rows.length) return '';
+  const items = rows.map((row, i) => orow({ row, status: 'noship' }, '?', dest).replace(`data-rank="?"`, `data-rank="u${i}"`)).join('');
+  return `<div class="osec unconfirmed"><h3 class="sec-h">Delivery to you not confirmed <span>${plural(rows.length, 'offer')}</span></h3><p class="hint">We could not confirm these shops deliver to your country, so they are not counted as available and none of them is our pick. Check the checkout page before you pay.</p><ol class="olist">${items}</ol></div>`;
+}
+function forwarderBlock(j) {
+  const f = j.forwarderOnly || [], q = j.quality || {}, left = (q.forwarderOnly || 0) - f.length, to = COUNTRY[j.dest] || j.dest;
+  const li = (r) => `<li class="orow st-held"><span class="who"><b>${esc(r.offer.retailerName)}</b><small>${esc(r.offer.title || '')} · ${esc(COUNTRY[r.offer.country] || r.offer.country || '')}</small><small>${esc(r.note)} ${esc(r.feesNote)}</small></span><span class="pr">${money(r.price, r.currency)} <small>item price only</small></span>${r.link?.ok ? `<a class="buy sm off" href="${esc(r.link.url)}" target="_blank" rel="noopener nofollow">See listing</a>` : ''}</li>`;
+  const list = f.length ? `<div class="warnbox"><b>Needs a forwarder:</b> these shops do not deliver to ${esc(to)}. With duty and tax estimated, but before shipping and forwarder fees, they cost less than our pick. You would have to use a parcel forwarder. <a href="/ship-to-me.html">How a parcel forwarder works</a></div><ol class="olist">${f.map(li).join('')}</ol>` : '';
+  return list + (left > 0 ? `<p class="hint">${plural(left, 'listing')} from shops that do not deliver to ${esc(to)} left out: even before forwarder fees they cost more than our pick.</p>` : '');
+}
+function qualityBlock(j) {
+  const q = j.quality || {}, why = Object.entries(q.hiddenReasons || {}).map(([k, n]) => `${n} ${HIDDEN_WHY[k] || 'for other safety reasons'}`);
+  const hid = q.hidden ? `<p class="hint"><b>${plural(q.hidden, 'listing')} hidden for your safety:</b> ${esc(why.join('; '))}. They are never used for our pick or a "cheapest" claim.</p>` : '';
+  const oos = q.outOfStock ? `<p class="hint">${plural(q.outOfStock, 'out-of-stock listing')} removed.</p>` : '';
+  const own = (j.hidden || []).length ? `<details class="warnbox"><summary><b>Hidden for your safety (owner view, ${j.hidden.length})</b></summary><p class="hint">Visitors never see these. Do not buy from them. Links are shown as text on purpose.</p><ol class="olist">${j.hidden.map((h) => `<li><b>${esc(h.offer.retailerName)}</b> · ${money(h.price, h.currency)} · ${esc(h.hiddenDetail || h.hiddenReason)}<br><small><code>${esc(h.offer.url)}</code></small></li>`).join('')}</ol></details>` : '';
+  return hid + oos + own;
+}
+const HIDDEN_WHY = { 'unverified-shop': 'from shops we could not verify', 'lookalike-domain': 'from web addresses that imitate a known shop', 'suspicious-link': 'with suspicious links', replica: 'that call themselves a replica or copy', 'wrong-item': 'whose title says box only, dummy, for parts or locked', 'implausible-price': 'priced implausibly low for this model' };
 const div = (items, i, tagName) => view.sort === 'price' && !items[i].trusted && (i === 0 || items[i - 1].trusted) ? (tagName === 'li' ? `<li class="divider">${DIVIDER}</li>` : `<p class="sub divider">${DIVIDER}</p>`) : '';
 const compactRows = (items, from, to, dest) => items.slice(from, to).map((it, k) => div(items, from + k, 'li') + orow(it, EXPANDED + from + k + 1, dest)).join('');
 function sectionHtml(s, dest) {
@@ -522,7 +547,7 @@ function render(j, query) {
   let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : j.mode === 'live' ? 'LIVE PRICES' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><p class="disclaimer">Landed only compares offers. You buy on the seller's own site, the decision is yours, and we do not handle orders, deliveries or disputes. See the <a href="/terms.html">Terms</a>.</p><h2>${esc(j.product.name)}</h2>${metaBlock(j)}`;
   if (j.linkRerank?.reason) h += `<p class="hint">${esc(j.linkRerank.reason)}</p>`;
   if (j.winner) {
-    h += `<p class="verdict">Cheapest trusted: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Searches used: ${j.usage.used} of ${j.usage.limit}${j.usage.plan ? ' (' + esc(j.usage.plan) + ')' : ''}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
+    h += `<p class="verdict">Cheapest trusted offer that delivers to you: <b id="big">${money(j.winner.landed.total, cur)}</b> landed, at ${esc(j.winner.offer.retailerName)}${j.saving ? `. That is ${money(j.saving, cur)} under the next trusted offer` : ''}.</p><p class="hint">Duty and tax are estimates. The order of results ignores affiliate links.${j.usage ? ` Searches used: ${j.usage.used} of ${j.usage.limit}${j.usage.plan ? ' (' + esc(j.usage.plan) + ')' : ''}.` : ''}${j.cacheHit ? ' Served from a recent check.' : ''}</p><div class="actions"><button class="go sm" id="shareBtn" type="button">Share this find</button>${rateWidget()}</div>`;
   } else h += j.newCount === 0 ? `<p class="verdict">No new units found for this exact version.</p><p class="hint">Refurbished or used options, if any, are below. They are ranked on their own.</p>` : `<p class="verdict">We could not verify any seller for this, so we recommend none.</p><p class="hint">The cheapest options are listed below anyway, cheapest first, each marked with why it is unverified. Check the seller's reviews before you buy.</p>`;
   if (j.bestWithSavings) h += `<div class="warnbox good"><b>With savings it changes:</b> if the coupon or gift card works, ${esc(j.bestWithSavings.offer.retailerName)} drops to ${money(j.bestWithSavings.afterTotal, cur)}, under the ${money(j.winner.afterTotal, cur)} at ${esc(j.winner.offer.retailerName)}. Codes are unverified, so the ranking above ignores them.</div>`;
   if (j.colourNote) h += `<div class="warnbox"><b>Check the colour:</b> ${esc(j.colourNote)}</div>`;
@@ -533,11 +558,11 @@ function render(j, query) {
     h += `<div class="grid">${j.winner ? receipt(j.winner, 'win', 'trusted', j.dest) : ''}</div><div class="locked"><div class="grid" aria-hidden="true"><div class="ghostcard"><i></i><i></i><i></i><i></i></div><div class="ghostcard"><i></i><i></i><i></i><i></i></div></div>
       <div class="lock-cta"><h3>${n ? `${n} more offer${n > 1 ? 's' : ''} ranked and checked` : 'Create a free account for the full view'}</h3><p class="mute">${j.locked.cheaperHeld ? 'One cheaper offer was held back, and we show you why. ' : ''}A free account shows every offer, the savings, and the trust reasons behind each.</p><button class="go" id="unlock" type="button">Create free account</button></div></div>`;
   } else {
-    listState = { j, sections: sectionsOf(j) }; view = { ...DEFAULT_VIEW, conds: [], countries: [] }; shown = {};
-    if (j.cheaperButHeld) h += `<div class="warnbox"><b>Cheaper, but held back:</b> ${esc(j.cheaperButHeld.offer.retailerName)} lands at ${money(j.cheaperButHeld.landed.total, cur)} and did not clear the checklist. Reasons are on its receipt below.</div>`;
-    h += controlsHtml(facets(listState.sections)) + '<div id="offers"></div>';
+    listState = { j, sections: sectionsOf({ ...j, held: (j.held || []).filter((r) => !unconfirmed(r)) }) }; view = { ...DEFAULT_VIEW, conds: [], countries: [] }; shown = {};
+    if (j.cheaperButHeld) h += `<div class="warnbox"><b>Cheaper, but held back:</b> ${esc(j.cheaperButHeld.offer.retailerName)} lands at ${money(j.cheaperButHeld.landed.total, cur)} and did not clear the checklist${unconfirmed(j.cheaperButHeld) ? ': delivery to you is not confirmed' : ''}. Reasons are on its receipt below.</div>`;
+    h += controlsHtml(facets(listState.sections)) + '<div id="offers"></div>' + unconfirmedBlock((j.held || []).filter(unconfirmed), j.dest) + forwarderBlock(j);
   }
-  h += altBlock(j) + variantsBlock(j) + specialistsBlock(j) + coverageBlock(j);
+  h += qualityBlock(j) + altBlock(j) + variantsBlock(j) + specialistsBlock(j) + coverageBlock(j);
   box.innerHTML = h; if (listState && !j.gated) paintOffers(); watch(box); announce(summaryLine(j)); landOn(box);
   $('#refreshBtn')?.addEventListener('click', () => compare(query, undefined, true).catch((x) => err(x.message)));
   if (j.winner) countUp($('#big'), j.winner.landed.total, cur);

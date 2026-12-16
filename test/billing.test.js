@@ -47,7 +47,7 @@ test('a renewing pass follows the subscription: each paid renewal extends access
 test('a renewing pass gets a fresh search quota every period, and a one-time pass keeps its single quota', async () => {
   const search = (tok, q) => call('compare', { method: 'POST', headers: { 'x-plan-token': tok }, body: { query: q, dest: 'IN' } });
   const p1 = pass({ sid: 'cs_test_per', sub: 'sub_X1', per: 1000 }), p2 = pass({ sid: 'cs_test_per', sub: 'sub_X1', per: 2000 });
-  for (let i = 0; i < 70; i++) assert.equal((await search(p1, 'aurora per1 ' + i)).status, 200);
+  for (let i = 0; i < 30; i++) assert.equal((await search(p1, 'aurora per1 ' + i)).status, 200);
   assert.equal((await search(p1, 'aurora per1 over')).status, 429); // period 1 used up
   assert.equal((await search(p2, 'aurora per2 first')).status, 200); // the renewed period starts fresh
 });
@@ -55,7 +55,7 @@ test('a renewing pass gets a fresh search quota every period, and a one-time pas
 test('billing page data: days left, status, searches, and renewal flags come from the signed pass', async () => {
   const get = async (p) => (await (await call('billing', { headers: { 'x-plan-token': p } })).json()).pass;
   const a = await get(pass({ exp: Date.now() + 5 * DAY - 1000 }));
-  assert.deepEqual([a.name, a.cents, a.searches, a.daysLeft, a.status, a.recurring, a.autoRenew], ['Weekly pass', 499, 70, 5, 'active', false, null]);
+  assert.deepEqual([a.name, a.cents, a.searches, a.daysLeft, a.status, a.recurring, a.autoRenew], ['Weekly pass', 499, 30, 5, 'active', false, null]);
   assert.equal((await get(pass({ exp: Date.now() + 20 * 3600000 }))).status, 'expiring');
   const gone = await get(pass({ exp: Date.now() - 2 * DAY }));
   assert.deepEqual([gone.status, gone.daysLeft], ['expired', 0]); // an ended pass is still shown, so it can be renewed

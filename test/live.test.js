@@ -73,7 +73,9 @@ test('end to end: exact model ranked, imports held with a reason, variants kept 
     assert.equal(j.mode, 'live'); assert.ok(j.checkedAt);
     assert.equal(j.winner.offer.retailerName, 'Amazon.in'); assert.equal(j.winner.offer.price, 72999);
     assert.equal(j.winner.link.affiliate, false); assert.match(j.winner.link.reason, /Product Advertising API/); // live Amazon price: no Associates tag
-    assert.deepEqual([...j.others, ...j.held].map((r) => r.offer.retailerName).sort(), ['Amazon.com', 'Best Buy', 'Croma', 'Currys']);
+    // Best Buy delivers only within the US (verified, lib/shipping-coverage.js): never ranked or held for India, counted as forwarder-only
+    assert.deepEqual([...j.others, ...j.held].map((r) => r.offer.retailerName).sort(), ['Amazon.com', 'Croma', 'Currys']);
+    assert.equal(j.quality.forwarderOnly, 1); assert.ok(j.forwarderOnly.every((r) => r.offer.retailerName === 'Best Buy' && !r.landed));
     assert.ok(j.held.every((r) => r.heldReason)); // every import explains why it is not a candidate
     assert.ok(j.others.every((r) => r.offer.country === 'IN'));
     assert.deepEqual(j.groups.variants.map((v) => v.label).sort(), ['512GB', 'Galaxy S25 Ultra'].sort());

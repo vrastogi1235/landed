@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop will not ship to you? Delivery services · Landed</title>
+<meta name="description" content="When a shop only delivers in its own country: how parcel forwarders and international couriers get it to your door, which established services were checked, and how to stay safe.">
+<meta name="theme-color" content="#FFD92E">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://landed-wheat.vercel.app/ship-to-me.html">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><a class="mark" href="/" aria-label="Landed home">landed<i></i></a><nav id="nav" aria-label="Main"></nav></header>
+<main class="legal wide stm" id="root">
+  <p class="kicker">Cross-border delivery</p>
+  <h1>Shop only delivers in the US? Here is how people still get it.</h1>
+  <p class="lede sm">Some shops, Walmart among them, only deliver inside their own country. You can still buy there: send the order to a parcel forwarder's address in that country, and the forwarder ships it on to your door. Or, if a friend or the seller can hand it over, use an international courier.</p>
+  <p class="stm-notice" id="notice" role="note"></p>
+
+  <section aria-labelledby="howH">
+    <h2 id="howH">How it works, step by step</h2>
+    <ol class="stm-steps" id="steps"></ol>
+  </section>
+
+  <section aria-labelledby="dirH">
+    <h2 id="dirH">Services checked on their own websites</h2>
+    <form class="stm-filters" id="filters" aria-label="Filter delivery services">
+      <label class="fld" for="origin"><span>The shop is in</span><select id="origin" name="origin"></select></label>
+      <label class="fld" for="dest"><span>Deliver to</span><select id="dest" name="dest"></select></label>
+      <label class="fld" for="type"><span>Type</span><select id="type" name="type"><option value="">Couriers and forwarders</option><option value="forwarder">Parcel forwarders</option><option value="courier">International couriers</option></select></label>
+    </form>
+    <p class="hint" id="count" role="status" aria-live="polite"></p>
+    <div class="stm-list" id="list" aria-busy="true"><p class="mute">Loading the directory...</p></div>
+    <h3>Delivering somewhere other than India</h3>
+    <p id="otherDest"></p>
+    <details class="stm-rej"><summary>Looked at but not listed</summary><ul id="rejected"></ul></details>
+  </section>
+
+  <section aria-labelledby="safeH">
+    <h2 id="safeH">Make it safe</h2>
+    <h3>Picking a forwarder</h3><ul id="pick"></ul>
+    <h3>Common scams</h3><ul id="scams"></ul>
+    <h3>Do this every time</h3><ul id="do"></ul>
+    <h3>What you will pay</h3><ul id="costs"></ul>
+    <h3>Worked example</h3>
+    <dl class="stm-ex" id="example"></dl>
+    <p class="hint" id="exampleNote"></p>
+    <p><a href="/import.html">Estimate duty and IGST on the Import to India page</a></p>
+    <h3>Sources for this section</h3><ul class="stm-src" id="safeSources"></ul>
+  </section>
+
+  <section aria-labelledby="repH">
+    <h2 id="repH">Report a wrong or scam listing</h2>
+    <p id="report"></p>
+    <p><span id="contactLine">Contact details are shown on the site once the operator publishes them.</span></p>
+  </section>
+</main>
+<footer class="foot"><p class="affline">Landed has no affiliate deal with any delivery service on this page. Elsewhere, some links on Landed are affiliate links: if you buy through one we may earn a commission at no extra cost to you, and it never changes our ranking.</p><p><a href="/import.html">Import to India</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p></footer>
+<script src="ship-to-me.js" type="module"></script>
+</body></html>

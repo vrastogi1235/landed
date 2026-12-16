@@ -30,4 +30,4 @@ export async function needSignIn(root) {
 }
 export const fmtMoney = (n, cur) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 2 }).format(n); } catch { return `${cur || ''} ${n}`; } };
 export const fmtDate = (s) => new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-export const NAV = '<a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/orders.html">Orders</a><a href="/billing.html">Billing</a>';
+export const NAV = '<a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/orders.html">Orders</a><a href="/billing.html">Billing</a><a href="/extension.html">Extension</a>';

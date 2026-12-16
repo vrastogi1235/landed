@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Landed settings</title><link rel="stylesheet" href="ui.css"></head>
+<body class="opt">
+<h1>Landed settings</h1>
+<label>Your country <select id="dest"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
+<label class="row"><input type="checkbox" id="auto"> Check automatically on product pages. Landed allows this only with a pass; otherwise click the badge.</label>
+<p id="acct" class="m"></p>
+<button type="button" id="connect">Connect Landed account</button> <button type="button" id="disconnect" hidden>Disconnect</button>
+
+<h2>What this extension reads and sends</h2>
+<ul>
+<li>It runs only on the shops listed in its permissions, and shows a badge only on product pages.</li>
+<li>From a product page it reads the product name, brand, model, barcode number (GTIN) and the price and currency shown.</li>
+<li>When you click the badge, it sends those fields, the shop's host name (for example amazon.in, not the page address) and your chosen country to Landed.</li>
+<li>It never reads your browsing history, other tabs, pages on other sites, form fields or anything you type.</li>
+<li>Stored on this device only: your country, the auto-check setting, and a sign-in token from Landed that expires in about an hour.</li>
+<li>Links to cheaper shops may be affiliate links: Landed may earn a commission. It costs you nothing and never changes the ranking. Amazon links are never tagged by the extension.</li>
+</ul>
+<p><a href="https://landed-wheat.vercel.app/extension-privacy.html" target="_blank" rel="noopener">Full privacy policy</a></p>
+<button type="button" id="clear">Delete everything this extension stored</button>
+<p id="msg" class="m" role="status"></p>
+<p class="m" id="ver"></p>
+<script src="ui.js"></script>
+</body></html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landed extension privacy policy</title><meta name="robots" content="index,follow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
+<body><header class="top"><a class="mark" href="/">Landed<i>.</i></a><nav><a href="/how-it-works.html">How it works</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/extension.html">Extension</a></nav></header>
+<main class="legal">
+<p class="kicker">Last updated 16 December 2026</p>
+<h1>Landed browser extension: privacy policy</h1>
+<p class="note">Short version: the extension reads the product on a supported shop's product page, and sends it to Landed only when you ask for a price check. It does not track your browsing, and we do not sell data.</p>
+
+<h2>Single purpose</h2>
+<p>The extension does one thing: on a product page at a supported shop, it checks whether a trusted seller elsewhere is cheaper once shipping, import duty, tax and currency conversion are added.</p>
+
+<h2>Where it runs</h2>
+<p>Only on the shop websites listed in the extension's permissions (Amazon India, US, UK, Germany and UAE, Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt and noon) and on the Landed website for connecting your account. On every other website it does nothing and reads nothing.</p>
+
+<h2>What it reads</h2>
+<ul>
+<li>On a product page of a supported shop: the product name, brand, model, barcode number (GTIN), price and currency, taken from the page's own product data (structured data, product meta tags, or the product title and price on the page).</li>
+<li>It does <b>not</b> read your browsing history, other tabs, pages on other websites, search or category pages, forms, passwords, payment details, cookies, or anything you type.</li>
+</ul>
+
+<h2>What it sends, and when</h2>
+<ul>
+<li>Only when you click the extension's button on a product page (or, if you hold a pass and turned on auto-check, when you open a product page), it sends to Landed (landed-wheat.vercel.app): the product fields above, the shop's host name (for example amazon.in, never the full page address), the country you chose, the extension version, and your Landed sign-in token and pass token if you connected your account.</li>
+<li>Your network address reaches our host as part of any internet request. We use only a salted hash of it to count free checks, as described in the main <a href="/privacy.html">Privacy Policy</a>.</li>
+<li>Every few hours the extension asks Landed for its settings (supported shops and the minimum version). That request contains no information about you or your pages.</li>
+</ul>
+
+<h2>What is stored, and for how long</h2>
+<ul>
+<li><b>On your device</b> (Chrome extension storage): your chosen country, the auto-check setting, the last settings answer from Landed, and your Landed sign-in token (it expires in about an hour) plus pass token if you connected. Delete them any time with "Delete everything this extension stored" in the extension's settings, or by removing the extension.</li>
+<li><b>On Landed's servers:</b> the comparison result for a product is cached for a few hours under the product name, not tied to you. Daily counters of checks are kept under a hashed account ID or hashed network ID for up to two days, and a monthly total without any ID. The page price you send is used only to answer that one request and is not stored. If you are signed in, your saved searches work as described in the main Privacy Policy.</li>
+</ul>
+
+<h2>Who receives data</h2>
+<p>Landed only, hosted on Vercel, with counters in Upstash or Supabase, and sign-in checked with Supabase. If price search is connected, the product name (never anything about you) is sent to our licensed price source. When you click a shop link, that shop and any affiliate network in the link receive your visit under their own privacy policies.</p>
+
+<h2>Affiliate links</h2>
+<p>Links to a cheaper trusted shop may be affiliate links, so Landed may earn a commission if you buy. They are added only to links you choose to click in the Landed panel, they are disclosed next to the links, and they never change the ranking. The extension never changes the page you are on, never replaces another site's affiliate code or cookie, and never tags Amazon links.</p>
+
+<h2>What we never do</h2>
+<ul>
+<li>We do not sell or rent your data, use it for advertising or personalised ads, or share it with data brokers.</li>
+<li>We do not use it to decide credit or lending.</li>
+<li>We do not let people read it, except when you ask us to, for security, or when the law requires it.</li>
+</ul>
+<p>Landed's use of information received from the extension will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+
+<h2>Your choices</h2>
+<p>Do not click the button and nothing is sent. Turn auto-check off (it is off by default). Disconnect your account from the extension or from the <a href="/extension.html">extension page</a>. Remove the extension to delete everything it stored on your device. Ask us to delete data tied to your account using the contact details below.</p>
+
+<h2>Changes</h2>
+<p>If we change what the extension reads or sends, we will update this page and say so in the extension before the change applies.</p>
+
+<h2>Contact</h2>
+<p><span id="contactLine">Contact details are shown on the site once the operator publishes them.</span></p>
+</main>
+<footer class="foot">Landed. <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/extension-privacy.html">Extension privacy</a></footer>
+<script src="legal.js" type="module"></script></body></html>

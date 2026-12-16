@@ -1,0 +1,43 @@
+{
+  "reviewed": "2026-12-16",
+  "note": "What a brand says about warranty service in India for a product bought in another country. 'policy' means the brand's own warranty text; 'support_reply' means a reply from the brand's support team in its official community, which is weaker. A brand not listed here is unknown, and the page must say so.",
+  "levels": {
+    "policy": "Read on the brand's own warranty page.",
+    "support_reply": "From the brand's support team in its official community forum, not a policy page."
+  },
+  "brands": {
+    "apple": {
+      "name": "Apple",
+      "level": "policy",
+      "abroadInIndia": "may_refuse",
+      "fact": "Apple's warranty says Apple may restrict service for iPhone, iPad and some other products to the country where Apple or its authorised distributors first sold the device.",
+      "appliesTo": ["phone"],
+      "source": "https://www.apple.com/legal/warranty/products/ios-warranty-document-us.html",
+      "sourceNote": "US warranty text, version dated 19 Jan 2024 to present. The India page address returned 404 on 2026-12-16.",
+      "read": "2026-12-16"
+    },
+    "samsung": {
+      "name": "Samsung",
+      "level": "support_reply",
+      "abroadInIndia": "chargeable",
+      "fact": "Samsung's support team says warranty applies only in the country of purchase, so repairs in India on a phone bought abroad are chargeable, unless an international warranty plan was bought in that country at the time of purchase.",
+      "appliesTo": ["phone"],
+      "source": "https://r2.community.samsung.com/t5/Galaxy-S/Warranty-in-India-if-purchased-from-Dubai/td-p/139513",
+      "sourceNote": "Samsung Members community, reply from Samsung customer support. Date not shown in the search result.",
+      "read": "2026-12-16"
+    }
+  },
+  "customs": {
+    "giftTrap": {
+      "fact": "Something you buy online and have sent to India by post or courier cannot be cleared as a gift (except life-saving medicines and Rakhi). If it is declared as a gift it can be held, and released only on payment of full duty. Goods bought by one person and shipped to another are not a gift either.",
+      "sources": [
+        { "label": "Mumbai Customs Zone I, postal and courier FAQ, last reviewed 26 Oct 2026", "href": "https://mumbaicustomszone1.gov.in/Info/PostalAppraising" },
+        { "label": "DHL India, customs taxes and duties on personal imports", "href": "https://www.dhl.com/discover/en-in/e-commerce-advice/shipping-guides-by-country/customs-taxes-and-duties-on-personal-imports-in-india" }
+      ],
+      "read": "2026-12-16"
+    },
+    "courierFee": {
+      "fact": "Couriers usually collect the duty and IGST from you before delivery and may add their own clearance or handling fee. That fee is set by each courier and is not published as one number, so it is not in our total."
+    }
+  }
+}

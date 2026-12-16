@@ -351,5 +351,7 @@ test('performance: 400 offers rank in well under a second, with the same tie-bre
   const t = performance.now(); const r = compareOffers(offers, 'IN', R, { savings }); const ms = performance.now() - t;
   assert.ok(ms < 1000, `${ms}ms`);
   assert.equal(r.winner.offer.id, 'o0'); // equal totals: the first offer wins, as before
-  assert.equal(r.others.length + r.held.length + 1, 400);
+  // every offer is accounted for: ranked, held, or counted as hidden (rupee prices far below the median), out of stock or forwarder-only
+  const q = r.quality;
+  assert.equal(r.others.length + r.held.length + 1 + q.hidden + q.outOfStock + q.forwarderOnly, 400);
 });
