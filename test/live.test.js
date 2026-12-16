@@ -54,7 +54,7 @@ test('adapter: one call per market, key sent as a parameter, failures reported p
 
 test('inference: local purchase from a known seller carries the local warranty; imports never do', () => {
   const l = parseSerp(IN, 'IN', 'samsung', 'T')[0];
-  const local = finalizeForDest(l, 'IN'), abroad = finalizeForDest({ ...l, country: 'US' }, 'IN');
+  const local = finalizeForDest(l, 'IN'), abroad = finalizeForDest({ ...l, country: 'US', shipsFrom: null }, 'IN'); // shipsFrom cleared: Amazon.in in rupees is otherwise recognised as Indian stock
   assert.deepEqual([local.shipsToDest, local.warrantyValidInDest, local.warrantyInferred], [true, true, true]);
   assert.deepEqual([abroad.shipsToDest, abroad.warrantyValidInDest], [null, null]);
   assert.equal(scoreTrust(local, { imported: false }).verdict, 'trusted');

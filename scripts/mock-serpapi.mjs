@@ -2,6 +2,7 @@
 // node scripts/mock-serpapi.mjs  then run the app with SERPAPI_BASE=http://localhost:4100 SERPAPI_KEY=x SOURCE_MODE=live LIVE_ALLOW_MEMORY=1
 // MOCK_DELAY=4000 makes every answer slow, to look at the loading state. Gulf market (ae) always fails, to look at the coverage note.
 import { createServer } from 'node:http';
+import { S25 } from '../test/fixtures/serp-listings.js'; // MOCK_SET=s25: noisy real-style titles, siblings and accessories (see test/matching-matrix.test.js)
 const DELAY = Number(process.env.MOCK_DELAY) || 0;
 // [title, price, shop]. Every price and shop below is a fixture, not a real listing.
 const IN = [['Samsung Galaxy S25 5G (Navy, 12GB, 256GB Storage)', 72999, 'Amazon.in'], ['SAMSUNG Galaxy S25 256GB Navy', 74500, 'Croma'], ['Samsung Galaxy S25 Ultra 256GB', 119999, 'Amazon.in'], ['Samsung Galaxy S25 512GB Navy', 84999, 'Samsung'], ['Back Cover for Samsung Galaxy S25 256GB', 399, 'Amazon.in'], ['Samsung Galaxy S25 256GB Silver', 71999, 'Flipkart'], ['Samsung Galaxy S25 256GB', 52000, 'Cashify'], ['Samsung Galaxy S25 256GB Renewed', 55000, 'Amazon.in'], ['Samsung Galaxy S25 256GB pre-owned', 48000, 'Random Phones']];
@@ -18,7 +19,7 @@ for (const m of ['in', 'us', 'uk']) for (const shop of SHOPS[m]) for (let k = 0;
   const [lo, hi] = BASE[m], c = CONDS[Math.floor(rnd() * CONDS.length)], price = Math.round(lo + rnd() * (hi - lo)) * (c ? 0.78 : 1);
   ({ in: IN, us: US, uk: GB })[m].push([`Samsung Galaxy S25 256GB ${['Navy', 'Silver', 'Icy Blue', 'Mint'][k + (shop.length % 2)]}${c}`, Math.round(price * 100) / 100, shop]);
 }
-const DATA = { in: IN, us: US, uk: GB, ae: null };
+const DATA = process.env.MOCK_SET === 's25' ? S25 : { in: IN, us: US, uk: GB, ae: null };
 createServer((req, res) => {
   const gl = new URL(req.url, 'http://x').searchParams.get('gl');
   setTimeout(() => {

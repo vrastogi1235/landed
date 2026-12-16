@@ -102,7 +102,7 @@ test('phone, no storage given: asks which size, cheapest per size, never ranks a
   assert.deepEqual(j.options.map((o) => [o.label, o.from.price]), [['128GB', 33999], ['256GB', 38999]]);
 });
 
-test('sibling model (S24 Ultra while searching S24 FE) is listed as another variant, not silently ignored', { todo: 'core tokens include the variant word, so a sibling is "different model" (product.js matchListing)' }, () => {
+test('sibling model (S24 Ultra while searching S24 FE) is listed as another variant, not silently ignored', () => {
   assert.equal(matchListing(parseProduct('Samsung Galaxy S24 FE 256GB'), 'Samsung Galaxy S24 Ultra 256GB').group, 'variant');
 });
 
@@ -110,12 +110,12 @@ test('base model searched: its FE sibling goes to the variant block', () => {
   assert.equal(matchListing(parseProduct('Samsung Galaxy S24 256GB'), 'Samsung Galaxy S24 FE 256GB').group, 'variant');
 });
 
-test('laptop: a different RAM size is not ranked as the exact product', { todo: 'ramGB is parsed but never compared (product.js matchListing)' }, async () => {
+test('laptop: a different RAM size is not ranked as the exact product', async () => {
   const { j } = await compare('Apple MacBook Air M3 16GB 512GB', { gl: { in: res([it('Apple MacBook Air M3 8GB 512GB', 99900, 'Croma'), it('Apple MacBook Air M3 16GB 512GB', 124900, 'Reliance Digital')]) } });
   assert.ok(ranked(j).length && ranked(j).every((r) => /16GB/.test(r.offer.title)));
 });
 
-test('tablet, no storage given: asks which size instead of mixing 128GB and 512GB', { todo: 'only phones get the storage question (router.js compare, category === phone)' }, async () => {
+test('tablet, no storage given: asks which size instead of mixing 128GB and 512GB', async () => {
   const { j } = await compare('Apple iPad Air M2', { gl: { in: res([it('Apple iPad Air M2 11 inch WiFi 128GB', 59900, 'Croma'), it('Apple iPad Air M2 11 inch WiFi 512GB', 89900, 'Reliance Digital')]) } });
   assert.equal(j.needsVariant, true);
 });
@@ -146,13 +146,13 @@ test('resale platform: authenticity is shown as the platform\'s own claim, and t
   assert.equal(j.specialists.find((s) => s.name === 'StockX')?.seen ?? false, false);
 });
 
-test('clothing: another waist size is kept in the variants block, not dropped as a different model', { todo: 'apparel sizes are not modelled; 34W is rejected as a different model (product.js matchListing)' }, async () => {
+test('clothing: another waist size is kept in the variants block, not dropped as a different model', async () => {
   const { j } = await compare('Levis 511 Slim Jeans 32W 32L', { gl: { in: res([it('Levis 511 Slim Jeans 34W 32L', 2999, 'Myntra'), it('Levis 511 Slim Jeans 32W 32L', 3299, 'Ajio')]) } });
   assert.equal(j.winner?.offer.retailerName, 'Ajio');
   assert.ok(j.groups.variants.some((v) => /34/.test(v.label)));
 });
 
-test('book: paperback and hardcover are never ranked together', { todo: 'format (paperback, hardcover, kindle) is not a variant (product.js)' }, async () => {
+test('book: paperback and hardcover are never ranked together', async () => {
   const { j } = await compare('Atomic Habits James Clear', { gl: { in: res([it('Atomic Habits James Clear Paperback', 399, 'Amazon.in'), it('Atomic Habits James Clear Hardcover', 699, 'Flipkart')]) } });
   const t = ranked(j).map((r) => r.offer.title).join(' ');
   assert.ok(!(/paperback/i.test(t) && /hardcover/i.test(t)));
@@ -334,15 +334,15 @@ test('links with no readable name (amazon.com/dp only, eBay item id, javascript:
   }
 });
 
-test('aliexpress item link with only a numeric id asks for the name (no paid search for "1005006")', { todo: 'the last path segment minus .html is used as the name (linkparse.js)' }, async () => {
+test('aliexpress item link with only a numeric id asks for the name (no paid search for "1005006")', async () => {
   assert.equal((await resolve('https://www.aliexpress.com/item/1005006123.html')).name, '');
 });
 
-test('amazon search URL uses the search words, not the path segment "s"', { todo: 'query string is ignored (linkparse.js)' }, async () => {
+test('amazon search URL uses the search words, not the path segment "s"', async () => {
   assert.match((await resolve('https://www.amazon.in/s?k=iphone+16+pro+256gb')).name, /iphone 16 pro/i);
 });
 
-test('apple.com buy link keeps the model from the path, not only the last segment', { todo: 'only the last slug segment is used (linkparse.js)' }, async () => {
+test('apple.com buy link keeps the model from the path, not only the last segment', async () => {
   assert.match((await resolve('https://www.apple.com/in/shop/buy-iphone/iphone-16-pro/6.3-inch-display-256gb-desert-titanium')).name, /iphone 16 pro/i);
 });
 
@@ -360,7 +360,7 @@ test('category detection: phone, sneakers, laptop, watch, camera, console, TV', 
     ['phone', 'sneakers', 'laptop', 'watch', 'camera', 'console', 'tv']);
 });
 
-test('category detection: audio model codes, tablets and appliances are recognised', { todo: 'no tablet or appliance category; "wh-1000" needs a word break before xm5 (specialists.js CATEGORIES)' }, () => {
+test('category detection: audio model codes, tablets and appliances are recognised', () => {
   const c = (s) => detectCategory(s, parseProduct(s).category);
   assert.equal(c('Sony WH-1000XM5'), 'audio'); assert.equal(c('Apple iPad Air M2'), 'tablet'); assert.notEqual(c('Dyson V15 Detect'), 'general');
 });
@@ -370,7 +370,7 @@ test('accessories and parts are rejected', () => {
   for (const t of ['Tempered glass for OnePlus 13 512GB', 'OnePlus 13 512GB back case cover', 'OnePlus 13 512GB replacement battery for repair']) assert.equal(matchListing(p, t).group, 'rejected', t);
 });
 
-test('a real phone listing that mentions charging, a charger or Gorilla Glass is not rejected as an accessory', { todo: 'ACCESSORY regex matches feature words (product.js ACCESSORY)' }, () => {
+test('a real phone listing that mentions charging, a charger or Gorilla Glass is not rejected as an accessory', () => {
   const p = parseProduct('OnePlus 13 512GB');
   for (const t of ['OnePlus 13 5G 512GB 100W fast charging', 'OnePlus 13 512GB with charger in the box', 'OnePlus 13 512GB Gorilla Glass Victus 2']) assert.equal(matchListing(p, t).group, 'exact', t);
 });
@@ -467,7 +467,7 @@ test('10,000-character query: handled, and the paid query sent upstream stays sh
   assert.equal(status, 200); assert.ok(m.serp().every((u) => u.searchParams.get('q').length <= 200));
 });
 
-test('a query with no Latin letters or digits does not spend paid searches that can never match', { todo: 'core is empty so nothing can match, but buildQuery still sends the raw text to every market (live.js buildQuery)' }, async () => {
+test('a query with no Latin letters or digits does not spend paid searches that can never match', async () => {
   const { status, m } = await compare('सैमसंग गैलेक्सी', {});
   assert.ok(status < 500); assert.equal(m.serp().length, 0);
 });

@@ -424,10 +424,18 @@ function historyBlock(j) {
     <p class="hint">${h.days} days tracked since ${esc(h.since)}. Low ${money(h.low, h.currency)}, high ${money(h.high, h.currency)}, typical ${money(h.median, h.currency)}. ${verdict ? '<b>' + verdict + '.</b> ' : 'Not enough days yet to say whether this is a good price. '}This is only what Landed has seen since it started tracking.</p></div>`;
 }
 
+const helpSections = (h) => (h?.sections || []).map((s) => `<div class="help-sec ${s.abroad ? 'abroad' : ''}"><p class="sub">${esc(s.title)}</p>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}<div class="help-links">${s.links.map((l) => `<a class="go sm ghosty" href="${esc(l.url)}" target="_blank" rel="${l.affiliate ? 'sponsored ' : ''}noopener nofollow">${esc(l.name)}${l.kind === 'resale_platform' ? ' (resale)' : l.kind === 'refurb_platform' ? ' (refurbished)' : ''} ↗</a>`).join('')}</div></div>`).join('');
+// Fallback ladder (lib/compare.js fallbackLadder): closest models, labelled and never called the pick; or why nothing matched.
+function closestBlock(j, dest) {
+  const c = j.closest; if (!c) return '';
+  const li = (r) => `<li class="orow st-held"><span class="who"><b>${esc(r.offer.variantLabel || 'other version')}</b><small>${esc(r.offer.title || '')} · ${esc(r.offer.retailerName)} · ${esc(where(r.offer, dest))}</small></span><span class="pr">${money(r.landed.total, r.landed.currency)}</span>${r.link?.ok ? `<a class="buy sm off" href="${esc(r.link.url)}" target="_blank" rel="noopener nofollow">See listing</a>` : ''}</li>`;
+  return `<div class="warnbox"><b>${esc(c.label)}:</b> ${esc(c.note)}</div><ol class="olist">${c.rows.map(li).join('')}</ol>${c.locked ? `<p class="hint">${c.locked} more close match${c.locked > 1 ? 'es' : ''}. Create a free account to see them.</p>` : ''}`;
+}
+const unmatchedBlock = (j) => (j.unmatched ? `<div class="warnbox"><b>Listings found, none confirmed:</b> ${esc(j.unmatched.message)}</div>${helpSections(j.help)}` : '');
 function renderHelp(j, query) {
   const box = $('#results'), h = j.help;
   const a = h?.attrs, bits = a ? [a.brand && a.brand[0].toUpperCase() + a.brand.slice(1), a.storageGB && fmtGB(a.storageGB), ...(a.colours || []).slice(0, 2), ...(a.variants || [])].filter(Boolean) : [];
-  const sections = (h?.sections || []).map((s) => `<div class="help-sec ${s.abroad ? 'abroad' : ''}"><p class="sub">${esc(s.title)}</p>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}<div class="help-links">${s.links.map((l) => `<a class="go sm ghosty" href="${esc(l.url)}" target="_blank" rel="${l.affiliate ? 'sponsored ' : ''}noopener nofollow">${esc(l.name)}${l.kind === 'resale_platform' ? ' (resale)' : l.kind === 'refurb_platform' ? ' (refurbished)' : ''} ↗</a>`).join('')}</div></div>`).join('');
+  const sections = helpSections(h);
   const anyAff = (h?.sections || []).some((s) => s.links.some((l) => l.affiliate));
   box.innerHTML = `<div class="banner"><b>LIVE PRICES NOT CONNECTED</b><span>We will not make up prices.</span></div>
     <h2>${esc(h?.attrs?.display || query)}</h2><div class="meta">${[h?.category && h.category !== 'general' ? h.category : '', ...bits].filter(Boolean).map(chip).join('')}</div>
@@ -499,13 +507,13 @@ function render(j, query) {
   const box = $('#results'); show(box, true);
   if (j.unavailable) return renderHelp(j, query);
   if (j.needsVariant) {
-    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">${j.variantKind === 'size' ? 'Which size do you want?' : 'Which version do you mean?'}</p><p class="hint">${j.variantKind === 'size' ? 'Prices change a lot from size to size, so we never mix them.' : 'Storage sizes have different prices, so we never mix them.'} Pick one and we compare only that.</p>
+    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">${j.variantKind === 'size' ? 'Which size do you want?' : 'Which version do you mean?'}</p><p class="hint">${j.variantKind === 'size' ? 'Prices change a lot from size to size, so we never mix them.' : j.variantKind === 'storage' ? 'Storage sizes have different prices, so we never mix them.' : `The listings differ in ${esc(j.variantKind || 'version')}, and the price changes with it, so we never mix them.`} Pick one and we compare only that.</p>
       <div class="variant-opts">${j.options.map((o, i) => `<button type="button" class="vopt" data-i="${i}"><b>${esc(o.label)}</b><span>from ${money(o.from.price, o.from.currency)} · ${esc(o.from.shop)} · ${o.count} listing${o.count > 1 ? 's' : ''}</span></button>`).join('') || '<p class="mute">We found no listings with a stated storage size. Try adding the size to the name.</p>'}</div>${coverageBlock(j)}`;
     box.querySelectorAll('.vopt').forEach((b) => b.addEventListener('click', () => { const o = j.options[+b.dataset.i]; $('#q').value = o.query; compare(o.query).catch((x) => err(x.message)); }));
     return landOn(box);
   }
   if (j.exactNone) {
-    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(query)}</h2><p class="verdict">We found no listing that matches that exact version.</p><p class="hint">We only rank an exact match, so nothing is guessed. Check the storage size and model name.</p>${variantsBlock(j)}${coverageBlock(j)}`;
+    box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(query)}</h2><p class="verdict">We found no listing that matches that exact version.</p><p class="hint">We only rank an exact match, so nothing is guessed. Check the storage size and model name.</p>${closestBlock(j, j.dest || $('#dest').value)}${unmatchedBlock(j)}${variantsBlock(j)}${coverageBlock(j)}`;
     return landOn(box);
   }
   if (j.noMatch) { box.innerHTML = `<p class="verdict">No match for "${esc(query)}".</p><p class="mute">${esc(j.label)}</p>${j.catalog ? `<p>The demo catalog only has: ${j.catalog.map(esc).join(', ')}.</p>` : '<p>Nothing in your source matched. Try a shorter name.</p>'}`; return landOn(box); }
