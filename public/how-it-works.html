@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Landed works</title>
+<meta name="description" content="How Landed finds the real price of a product in any country, adds duty and tax, and checks each seller.">
+<meta name="theme-color" content="#FFD92E">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://landed-wheat.vercel.app/how-it-works.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Landed"><meta property="og:url" content="https://landed-wheat.vercel.app/"><meta property="og:title" content="Landed: the real price of anything, anywhere"><meta property="og:description" content="Compare what a product really costs to reach your door, shipping, duty, tax and currency included, and see which seller you can trust."><meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/" aria-label="Landed home">landed<i></i></a>
+  <nav><a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/orders.html">Orders</a><a href="/billing.html">Billing</a></nav>
+  <span id="mode" class="pill" role="status">checking</span>
+  <button id="authBtn" class="ghost" type="button">Sign in</button>
+</header>
+
+<main id="top" class="subpage">
+<section id="works" class="works r">
+  <h2>From "I want this" to the cheapest safe way to get it</h2>
+  <div class="cards3">
+    <article class="card c-sun"><b>1</b><h3>Tell us what you want</h3><p>Paste a product link, type its name, or snap a photo. Pick the country you want it delivered to.</p></article>
+    <article class="card c-cream"><b>2</b><h3>We compare the full cost</h3><p>Price, shipping, import duty, tax and your card's forex fee, at one dated exchange rate. Estimates are labelled. Coupons and discounted gift cards are shown separately because codes can fail.</p></article>
+    <article class="card c-ink"><b>3</b><h3>You see who to trust, and why</h3><p>Every seller gets a visible checklist. Then you decide and buy on the seller's own site. Nobody pays to rank higher.</p></article>
+  </div>
+  <h3 class="where">The kinds of seller we compare</h3>
+  <ul class="tiers">
+    <li class="t1"><b>Original brand sites</b><span>Highest trust: the maker sells it.</span></li>
+    <li class="t2"><b>Brand factory outlets</b><span>Often cheaper. Checked for returns and warranty.</span></li>
+    <li class="t3"><b>Authorised retailers</b><span>Licensed to sell the brand.</span></li>
+    <li class="t4"><b>Marketplace sellers</b><span>Checked for buyer protection and ratings.</span></li>
+    <li class="t5"><b>Gray-market resellers</b><span>Held back at any price.</span></li>
+  </ul>
+  <p class="mute">Live price feeds from these sellers are being connected. Until then you can enter offers you found and get the full check on real data. We find and compare. We do not ship, sell or handle your order.</p>
+</section>
+<section id="how" class="how r">
+  <p class="kicker">The trust checklist</p>
+  <h2>What "legit" means here</h2>
+  <div class="cols">
+    <ul class="crit">
+      <li style="--w:100%"><b>30</b><span>Seller type</span><i></i></li>
+      <li style="--w:66%"><b>20</b><span>Return policy</span><i></i></li>
+      <li style="--w:66%"><b>20</b><span>Warranty valid in your country</span><i></i></li>
+      <li style="--w:50%"><b>15</b><span>Marketplace buyer protection</span><i></i></li>
+      <li style="--w:33%"><b>10</b><span>Seller rating, as the source supplied it</span><i></i></li>
+      <li style="--w:17%"><b>5</b><span>Secure page</span><i></i></li>
+    </ul>
+    <div>
+      <p>Under half the checklist known means <b>unverified</b>. Gray-market sellers and non-https pages are held at any price. Only trusted offers can win, and if none pass we recommend nothing.</p>
+      <p class="soft">What we cannot verify: that a seller is honest, that an item is genuine, that a warranty will be honoured, or what customs will really charge. A trusted tag means the checklist passed on the facts we had. It is not a guarantee.</p>
+    </div>
+  </div>
+</section>
+<section id="disclosure" class="disclosure r">
+  <h2>Disclosure</h2>
+  <p>Some links on this site are affiliate links. If you buy through one, the site owner may earn a commission at no extra cost to you. <b>Affiliate status never changes the order of results.</b> Amazon links carry this notice: "As an Amazon Associate I earn from qualifying purchases."</p>
+  <p>Every result names where its prices came from. Offers you type in yourself are marked <b>YOURS</b>. We never invent prices, sellers, ratings or reviews, and the star rating at the top appears only when real signed-in users have rated the site.</p>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-big">landed<i></i></div>
+  <p>Landed only compares offers. We are not the seller and we do not handle orders, deliveries, returns or disputes. Buying is your decision and your responsibility. Duty and tax are estimates.</p>
+  <p id="prefs" hidden><label><input type="checkbox" id="mkt"> Email me deals and updates (you can change this any time)</label></p>
+  <p><a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="#" id="analyticsToggle">Analytics: on</a></p>
+</footer>
+
+<dialog id="authDlg">
+  <form method="dialog"><button class="x" aria-label="Close">×</button></form>
+  <h3>Sign in or create your free account</h3>
+  <p class="mute">See every offer ranked, the ones we held back, and why. Takes one click.</p>
+  <div id="sbBox" hidden>
+    <div id="sbProviders" class="providers"></div>
+    <form id="sbForm">
+      <label class="mute" for="sbEmail">Use your email. We send a one-time sign-in link, so there is no password to remember or lose.</label>
+      <input id="sbEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+      <label class="optin"><input type="checkbox" id="sbOptin"> Also email me occasional deals and updates. I can unsubscribe any time.</label>
+      <button class="go sm" type="submit">Email me a link</button>
+    </form>
+    <p id="sbMsg" class="hint" role="status"></p>
+  </div>
+  <div id="gBtn"></div>
+  <form id="demoSign" hidden>
+    <p class="demo-warn">Demo sign-in. It does not verify your email, so anyone can type any address. Real accounts switch on when the owner sets a Google client ID.</p>
+    <input id="demoEmail" type="email" required placeholder="you@example.com" aria-label="Email"><button class="go sm" type="submit">Continue</button>
+  </form>
+  <p id="authErr" class="err" hidden></p>
+</dialog>
+<script src="app.js" type="module"></script>
+<script src="motion.js" type="module"></script>
+</body>
+</html>

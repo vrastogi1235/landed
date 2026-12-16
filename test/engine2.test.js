@@ -152,3 +152,10 @@ test('link stats count earning versus plain links and name the shops still going
   assert.deepEqual([s.yes, s.no, s.hosts], [2, 4, [['b.example', 2], ['c.example', 1], ['d.example', 1]]]);
   assert.deepEqual(linkStats({ winner: null, others: [], held: [] }), { yes: 0, no: 0, hosts: [] });
 });
+
+import { scoreTrust as trustOf } from '../lib/trust.js';
+test('marketplace buyer protection assumed from the name is labelled as inferred, and a stated one is not', () => {
+  const base = { url: 'https://s.test', sellerType: 'marketplace_unverified', returnDays: null, warrantyValidInDest: true, rating: null };
+  assert.match(trustOf({ ...base, buyerProtection: true, protectionInferred: true }).reasons.find((r) => r.id === 'protection').detail, /inferred from the marketplace/);
+  assert.equal(trustOf({ ...base, buyerProtection: true }).reasons.find((r) => r.id === 'protection').detail, 'Buyer protection applies');
+});

@@ -22,7 +22,7 @@ test('vercel.json and netlify.toml serve the same headers as the code', () => {
 });
 
 test('the page ships no inline script or handler that the CSP would block or that signals XSS risk', () => {
-  for (const f of ['index', 'terms', 'privacy', 'admin', '404', 'billing']) {
+  for (const f of ['index', 'terms', 'privacy', 'admin', '404', 'billing', 'how-it-works', 'pricing', 'faq', 'orders', 'account', 'import']) {
     const html = readFileSync(`public/${f}.html`, 'utf8');
     assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html), f); assert.ok(!/\son\w+\s*=/.test(html), f);
   }

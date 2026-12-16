@@ -199,7 +199,7 @@ test('brand store inferred from the shop name, and labelled as inferred', async 
   assert.equal(s.offer.sellerType, 'brand_official'); assert.match(s.trust.reasons.find((r) => r.id === 'seller').detail, /inferred/);
 });
 
-test('a third-party shop whose name merely contains the brand is not scored as the brand store', { todo: 'any shop name containing the brand becomes brand_official (retailers.js classifyRetailer)' }, async () => {
+test('a third-party shop whose name merely contains the brand is not scored as the brand store', async () => {
   const { j } = await compare('Samsung Galaxy S24 FE 256GB', { gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 35999, 'Samsung Deals Hub'), it('Samsung Galaxy S24 FE 256GB', 40999, 'Croma')]) } });
   const s = [...ranked(j), ...j.held].find((r) => r.offer.retailerName === 'Samsung Deals Hub');
   assert.notEqual(s.offer.sellerType, 'brand_official');
@@ -234,16 +234,16 @@ test('foreign listing that lands cheaper is held (shipping to you unconfirmed) a
   const { j } = await compare('Samsung Galaxy S24 FE 256GB', { gl: { in: res([it('Samsung Galaxy S24 FE 256GB', 38999, 'Croma')]), us: res([it('Samsung Galaxy S24 FE 256GB', 299, 'Best Buy')]) } });
   assert.equal(j.winner.offer.retailerName, 'Croma');
   assert.equal(j.cheaperButHeld.offer.retailerName, 'Best Buy');
-  assert.equal(j.cheaperButHeld.landed.total, 35987.64); // 299 USD x 85 + 20% duty + 18% IGST, sample rates
+  assert.equal(j.cheaperButHeld.landed.total, 33288.57); // 299 USD x 85 + 11% personal-import duty + 18% IGST, sample rates
   assert.match(j.cheaperButHeld.heldReason, /ships to your country/);
 });
 
 const OWN = (o) => ({ url: 'https://shop.example/item', country: 'US', price: 100, currency: 'USD', shipping: 10, retailerName: 'Test Shop', sellerType: 'authorised_retailer', returnDays: 30, warrantyValidInDest: true, buyerProtection: true, ...o });
-test('import landed cost to IN: price + shipping + 20% duty + 18% IGST, converted, each line labelled', async () => {
+test('import landed cost to IN: price + shipping + 11% personal-import duty + 18% IGST, converted, each line labelled', async () => {
   const { j } = await compare('own', { body: { offers: [OWN({})] } });
   const l = j.winner.landed;
-  assert.deepEqual(l.lines.map((x) => [x.key, x.amount]), [['goods', 8500], ['shipping', 850], ['duty', 1870], ['tax', 2019.6]]);
-  assert.equal(l.total, 13239.6); assert.equal(l.hasEstimates, true);
+  assert.deepEqual(l.lines.map((x) => [x.key, x.amount]), [['goods', 8500], ['shipping', 850], ['duty', 1028.5], ['tax', 1868.13]]);
+  assert.equal(l.total, 12246.63); assert.equal(l.hasEstimates, true);
 });
 
 test('seller says duties are prepaid: no duty or tax added, and the note says we cannot check it', async () => {
@@ -251,9 +251,9 @@ test('seller says duties are prepaid: no duty or tax added, and the note says we
   assert.equal(j.winner.landed.total, 9350); assert.match(j.winner.landed.lines.find((x) => x.key === 'duty').note, /cannot check/);
 });
 
-test('EUR listing landed in GB: converted to GBP with 4% duty and 20% VAT', async () => {
+test('EUR listing landed in GB: converted to GBP, under £135 so no duty, 20% VAT', async () => {
   const { j } = await compare('own', { dest: 'GB', body: { offers: [OWN({ country: 'DE', currency: 'EUR', price: 100, shipping: 0 })] } });
-  assert.equal(j.winner.landed.currency, 'GBP'); assert.equal(j.winner.landed.total, 105.8);
+  assert.equal(j.winner.landed.currency, 'GBP'); assert.equal(j.winner.landed.total, 101.74);
 });
 
 test('domestic purchase: no duty, tax already in the price', async () => {
@@ -390,7 +390,7 @@ test('free account: paid searches that end in a "which version?" question still 
   assert.equal((await compare('Samsung Galaxy S24 FE', o)).status, 402);
 });
 
-test('free account: parallel requests cannot exceed the 2-search quota', { todo: 'check then increment is not atomic (router.js compare: store.get before, store.incr after)' }, async () => {
+test('free account: parallel requests cannot exceed the 2-search quota', async () => {
   const tok = acctToken('quota-matrix-c@example.test'), m = mockFetch({ in: FE_IN() });
   const rs = await Promise.all([1, 2, 3, 4].map(() => compare('Samsung Galaxy S24 FE 256GB', { acct: tok, mock: m, env: { FREE_ACCOUNT_SEARCHES: '2' } })));
   assert.ok(rs.filter((r) => r.status === 200 && r.j.winner).length <= 2, rs.map((r) => r.status).join(','));

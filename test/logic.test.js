@@ -19,11 +19,11 @@ test('convert goes through USD and rejects unknown currencies', () => {
 });
 
 test('landed cost: import adds duty then tax on goods+ship+duty, all labelled estimates', () => {
-  const l = landedCost(good, 'IN', R); // goods 10000, ship 1000, duty 20% = 2200, igst 18% of 13200 = 2376
+  const l = landedCost(good, 'IN', R); // goods 10000, ship 1000, personal-import duty 11% = 1210, igst 18% of 12210 = 2197.8
   const by = Object.fromEntries(l.lines.map((x) => [x.key, x]));
   assert.equal(by.goods.amount, 10000); assert.equal(by.shipping.amount, 1000);
-  assert.equal(by.duty.amount, 2200); assert.equal(by.tax.amount, 2376);
-  assert.equal(l.total, 15576); assert.ok(by.duty.estimated && by.tax.estimated && l.hasEstimates);
+  assert.equal(by.duty.amount, 1210); assert.equal(by.tax.amount, 2197.8);
+  assert.equal(l.total, 14407.8); assert.ok(by.duty.estimated && by.tax.estimated && l.hasEstimates);
   assert.equal(l.currency, 'INR');
 });
 
@@ -155,7 +155,7 @@ test('savings: expired, below min spend, wrong shop, and cross-country gift card
 test('savings: on an import, duty and tax shrink with the price, and stale entries are flagged', () => {
   const imp = { ...good, url: 'https://www.amazon.com/dp/B0ABCDEFGH', price: 100, shipping: 0 }; // US offer into IN, R: 1 USD = 100 INR
   const r = applySavings(imp, 'IN', R, [{ host: 'amazon.com', kind: 'coupon', percent: 10, source: 'feed', verifiedAt: '2026-11-01' }], { now: NOW });
-  assert.equal(r.landed.total, 12744); // 9000 + 20% duty (1800) + 18% tax on 10800 (1944)
+  assert.equal(r.landed.total, 11788.2); // 9000 + 11% personal-import duty (990) + 18% tax on 9990 (1798.2)
   assert.equal(r.applied[0].stale, true); assert.equal(r.applied[0].noExpiry, true);
 });
 

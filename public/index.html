@@ -15,8 +15,8 @@
 </head>
 <body>
 <header class="top">
-  <a class="mark" href="#top" aria-label="Landed home">landed<i></i></a>
-  <nav><a href="#works">How it works</a><a href="#numbers">The math</a><a href="#pricing">Plans</a><a href="/billing.html">Billing</a><a href="#faq">FAQ</a><a href="#earn">Earn</a></nav>
+  <a class="mark" href="/" aria-label="Landed home">landed<i></i></a>
+  <nav><a href="/how-it-works.html">How it works</a><a href="/import.html">Import to India</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/orders.html">Orders</a><a href="/billing.html">Billing</a></nav>
   <span id="mode" class="pill" role="status">checking</span>
   <button id="authBtn" class="ghost" type="button">Sign in</button>
 </header>
@@ -32,7 +32,7 @@
     <form id="slip" class="finder r" autocomplete="off">
       <div class="finder-bar">
         <input id="q" placeholder="Paste a product link or type a name" maxlength="400" aria-label="Product link or name" required>
-        <label class="photo" title="Search by photo"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
+        <label class="photo" title="Search by photo"><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo</span></label>
         <button class="go" id="go" type="submit">Find it</button>
       </div>
       <div class="finder-opts">
@@ -98,7 +98,8 @@
 
 <div class="band" aria-hidden="true"><div class="band-track"><span>Brand sites</span><i>✦</i><span>Factory outlets</span><i>✦</i><span>Authorised retailers</span><i>✦</i><span>Marketplaces</span><i>✦</i><span>Shipping</span><i>✦</i><span>Import duty</span><i>✦</i><span>Tax</span><i>✦</i><span>Exchange rate</span><i>✦</i><span>Trust checklist</span><i>✦</i><span>Brand sites</span><i>✦</i><span>Factory outlets</span><i>✦</i><span>Authorised retailers</span><i>✦</i><span>Marketplaces</span><i>✦</i><span>Shipping</span><i>✦</i><span>Import duty</span><i>✦</i><span>Tax</span><i>✦</i><span>Exchange rate</span><i>✦</i><span>Trust checklist</span><i>✦</i></div></div>
 
-<section id="results" class="results" hidden aria-live="polite"></section>
+<p id="srStatus" class="sr-only" role="status" aria-live="polite"></p>
+<section id="results" class="results" hidden aria-label="Search results" aria-busy="false"></section>
 
 <section class="story">
   <p class="big" data-words>A low price on one site can cost more by the time it reaches you. Shipping, import duty, tax and your bank's fees all land on top. Landed adds them up first, so the cheapest offer is the one that really costs you least.</p>
@@ -131,23 +132,6 @@
   </div>
 </section>
 
-<section id="works" class="works r">
-  <h2>From "I want this" to the cheapest safe way to get it</h2>
-  <div class="cards3">
-    <article class="card c-sun"><b>1</b><h3>Tell us what you want</h3><p>Paste a product link, type its name, or snap a photo. Pick the country you want it delivered to.</p></article>
-    <article class="card c-cream"><b>2</b><h3>We compare the full cost</h3><p>Price, shipping, import duty, tax and your card's forex fee, at one dated exchange rate. Estimates are labelled. Coupons and discounted gift cards are shown separately because codes can fail.</p></article>
-    <article class="card c-ink"><b>3</b><h3>You see who to trust, and why</h3><p>Every seller gets a visible checklist. Then you decide and buy on the seller's own site. Nobody pays to rank higher.</p></article>
-  </div>
-  <h3 class="where">The kinds of seller we compare</h3>
-  <ul class="tiers">
-    <li class="t1"><b>Original brand sites</b><span>Highest trust: the maker sells it.</span></li>
-    <li class="t2"><b>Brand factory outlets</b><span>Often cheaper. Checked for returns and warranty.</span></li>
-    <li class="t3"><b>Authorised retailers</b><span>Licensed to sell the brand.</span></li>
-    <li class="t4"><b>Marketplace sellers</b><span>Checked for buyer protection and ratings.</span></li>
-    <li class="t5"><b>Gray-market resellers</b><span>Held back at any price.</span></li>
-  </ul>
-  <p class="mute">Live price feeds from these sellers are being connected. Until then you can enter offers you found and get the full check on real data. We find and compare. We do not ship, sell or handle your order.</p>
-</section>
 
 <section class="own r">
   <details id="ownBox">
@@ -172,52 +156,9 @@
   </details>
 </section>
 
-<section id="how" class="how r">
-  <p class="kicker">The trust checklist</p>
-  <h2>What "legit" means here</h2>
-  <div class="cols">
-    <ul class="crit">
-      <li style="--w:100%"><b>30</b><span>Seller type</span><i></i></li>
-      <li style="--w:66%"><b>20</b><span>Return policy</span><i></i></li>
-      <li style="--w:66%"><b>20</b><span>Warranty valid in your country</span><i></i></li>
-      <li style="--w:50%"><b>15</b><span>Marketplace buyer protection</span><i></i></li>
-      <li style="--w:33%"><b>10</b><span>Seller rating, as the source supplied it</span><i></i></li>
-      <li style="--w:17%"><b>5</b><span>Secure page</span><i></i></li>
-    </ul>
-    <div>
-      <p>Under half the checklist known means <b>unverified</b>. Gray-market sellers and non-https pages are held at any price. Only trusted offers can win, and if none pass we recommend nothing.</p>
-      <p class="soft">What we cannot verify: that a seller is honest, that an item is genuine, that a warranty will be honoured, or what customs will really charge. A trusted tag means the checklist passed on the facts we had. It is not a guarantee.</p>
-    </div>
-  </div>
-</section>
 
-<section id="faq" class="faq r">
-  <h2>Questions people ask</h2>
-  <div class="faq-list">
-    <details><summary>Is Landed a store?</summary><p>No. Landed compares offers and shows you the full cost and a trust checklist. You buy on the seller's own site. We do not sell, ship or handle orders.</p></details>
-    <details><summary>Where do the prices come from?</summary><p>Offers you add yourself, and price feeds we are connecting. Every result names its source, and we never invent a price, a seller or a review.</p></details>
-    <details><summary>How does Landed make money?</summary><p>Two ways: paid search passes, and affiliate links on some seller links. If you buy through one, we may earn a commission at no extra cost to you. It never changes the order of results.</p></details>
-    <details><summary>Does "trusted" mean it is safe to buy?</summary><p>It means the seller passed our visible checklist on the facts we had. It is not a guarantee. We cannot verify that a seller is honest or that an item is genuine, so check before you buy.</p></details>
-    <details><summary>What if something goes wrong with my order?</summary><p>Contact the seller or your payment provider. Landed is not part of the sale and cannot handle returns, refunds, delivery or disputes. See the <a href="/terms.html">Terms</a>.</p></details>
-    <details><summary>Is my data safe?</summary><p>We never see a password: sign-in uses an emailed link or a provider you pick. Our statistics are anonymous counts, not profiles. Read the <a href="/privacy.html">Privacy Policy</a> for the details.</p></details>
-  </div>
-</section>
 
-<section id="earn" class="invite r">
-  <h2>Share Landed, earn when friends buy</h2>
-  <p class="lede sm">Get a personal link. When someone joins through it and then buys a pass, you earn a credit of <b id="refPct">20</b>% of their first order. Joining alone earns nothing. Credits are tracked on the site and paid out manually. <a href="/terms.html#7">Read the rules</a>.</p>
-  <div id="refBox" class="invite-row"><input id="inviteLink" readonly aria-label="Your referral link" placeholder="Sign in to get your link"><button class="go sm" id="inviteBtn" type="button">Copy link</button></div>
-  <p id="refStats" class="hint"></p>
-</section>
 
-<section id="pricing" class="pricing r">
-  <h2>Plans</h2>
-  <p class="lede sm">Checking a link is free, no account. A free account includes 2 product searches in total. After that you need a pass, which gives you more searches and photo search. Passes are not unlimited, do not renew, and need a free account. <b id="payNote"></b></p>
-  <div class="plans" id="plans"></div>
-  <label class="consent"><input type="checkbox" id="autoRenew"> Renew my pass automatically at the end of each period. I can switch this off any time on the <a href="/billing.html">Billing</a> page.</label>
-  <label class="consent"><input type="checkbox" id="terms"> I have read the <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>. I understand Landed only compares offers, purchases happen on other sites, and buying is my own decision.</label>
-  <p id="payMsg" class="hint"></p>
-</section>
 
 <section id="links" class="links r">
   <h2>Support link</h2>
@@ -226,11 +167,6 @@
   <div id="affOut" class="aff-out" hidden></div>
 </section>
 
-<section id="disclosure" class="disclosure r">
-  <h2>Disclosure</h2>
-  <p>Some links on this site are affiliate links. If you buy through one, the site owner may earn a commission at no extra cost to you. <b>Affiliate status never changes the order of results.</b> Amazon links carry this notice: "As an Amazon Associate I earn from qualifying purchases."</p>
-  <p>Every result names where its prices came from. Offers you type in yourself are marked <b>YOURS</b>. We never invent prices, sellers, ratings or reviews, and the star rating at the top appears only when real signed-in users have rated the site.</p>
-</section>
 </main>
 
 <footer class="foot">

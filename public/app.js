@@ -1,17 +1,22 @@
-const $ = (s, r = document) => r.querySelector(s);
+import { EXPANDED, PAGE, DEFAULT_VIEW, sectionsOf, viewSections, facets, isDefaultView } from './results-model.js';
+const $ = (s, r = document) => r.querySelector(s) || document.createElement('div'); // pages share this script, so a missing element is a harmless dummy
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n, cur) => new Intl.NumberFormat('en', { style: 'currency', currency: cur }).format(n);
 const show = (el, on) => (el.hidden = !on);
 const err = (m) => { const e = $('#err'); e.textContent = m || ''; show(e, !!m); };
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // prefers-reduced-motion: no smooth scrolling, no counting up
+const announce = (m) => { $('#srStatus').textContent = m; };
+// After results draw: move focus to the heading and bring it into view (screen readers hear the announce() summary instead of the whole page).
+function landOn(box) { const h = box.querySelector('h2, .verdict'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } box.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); }
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)), del: (k) => localStorage.removeItem(k) };
 
 let lastLink = null, pendingPlan = null, status = null, user = store.get('landed_user'), lastQuery = '', ownOffers = [];
 
-const api = async (name, body, method = 'POST') => {
+const api = async (name, body, method = 'POST', signal) => {
   const h = { 'content-type': 'application/json' };
   const tok = await freshToken(); if (tok) h.authorization = 'Bearer ' + tok;
   const plan = localStorage.getItem('landed_plan'); if (plan) h['x-plan-token'] = plan;
-  const r = await fetch('/api/' + name, { method, headers: h, body: method === 'POST' ? JSON.stringify(body) : undefined });
+  const r = await fetch('/api/' + name, { method, headers: h, body: method === 'POST' ? JSON.stringify(body) : undefined, signal });
   const j = await r.json().catch(() => ({ error: 'Bad response' }));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Request failed'), { data: j, status: r.status });
   return j;
@@ -191,7 +196,7 @@ async function loadStatus() {
 
 function renderPlans() {
   const card = (id, p, hot) => `<div class="plan ${hot ? 'hot' : ''}">${hot ? '<span class="badge">BEST VALUE</span>' : ''}<h3>${esc(p.name)}</h3><div class="price">$${(p.cents / 100).toFixed(2)}<small> once</small></div><ul><li><b>${p.searches} searches</b> over ${p.days === 1 ? '24 hours' : p.days + ' days'}</li><li>Photo search included</li><li>Every offer ranked, with trust reasons</li><li>Repeat searches from recent results are free</li></ul><button class="go ${hot ? '' : 'ghosty'}" data-plan="${id}">Buy this pass</button></div>`;
-  $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: ${status.freeSearches} product searches in total, every offer ranked</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="#top">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
+  $('#plans').innerHTML = `<div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>Check any link or name, no account</li><li>Free account: ${status.freeSearches} product searches in total, every offer ranked</li><li>Landed cost with estimates labelled</li></ul><a class="go ghosty" href="/">Start</a></div>` + card('day', status.plans.day, false) + card('week', status.plans.week, true);
   $('#plans').querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.plan)));
   $('#refPct').textContent = status.referral.percent;
   if (status.session.active) $('#payMsg').textContent = `Paid access is active on this browser: ${status.plans[status.session.plan].name}.`;
@@ -206,7 +211,8 @@ async function checkout(plan) {
 }
 async function claimPaid() {
   const id = new URLSearchParams(location.search).get('paid'); if (!id) return;
-  history.replaceState(null, '', location.pathname + '#pricing');
+  if (!document.querySelector('#payMsg')) { location.replace('/pricing.html' + location.search); return; } // Stripe sends people to the home page; the message lives on Plans
+  history.replaceState(null, '', location.pathname);
   try { const s = await api('session?id=' + encodeURIComponent(id), null, 'GET'); localStorage.setItem('landed_plan', s.token); localStorage.setItem('landed_sid', id); $('#payMsg').textContent = `Unlocked: ${status.plans[s.plan].name}, ${s.searches} searches until ${new Date(s.exp).toLocaleString()}.${s.recurring ? ' It renews automatically. Manage it on the Billing page.' : ''}`; }
   catch (e) { $('#payMsg').textContent = e.message; }
 }
@@ -239,7 +245,7 @@ async function resolveInput(body) {
   } catch (x) { err(x.message); } finally { btn.disabled = false; btn.textContent = 'Find it'; }
 }
 $('#slip').addEventListener('submit', (e) => {
-  e.preventDefault(); const v = $('#q').value.trim();
+  e.preventDefault(); if ($('#go').disabled) return; const v = $('#q').value.trim();
   resolveInput({ type: /^https?:\/\//i.test(v) ? 'link' : 'name', value: v });
 });
 $('#photo').addEventListener('change', async (e) => {
@@ -252,29 +258,65 @@ $('#confGo').addEventListener('click', () => compare($('#confName').value).catch
 function showPaywall(msg) {
   const box = $('#results'); show(box, true);
   box.innerHTML = `<h2>${esc(msg)}</h2><p class="lede sm">A pass gives you more searches, photo search and every offer ranked, new, refurbished and used. Pick one below.</p><div class="actions"><button class="go" id="seePasses" type="button">See passes</button></div>`;
-  $('#seePasses').addEventListener('click', () => $('#pricing').scrollIntoView({ behavior: 'smooth' }));
-  box.scrollIntoView({ behavior: 'smooth' });
+  $('#seePasses').addEventListener('click', () => { location.href = '/pricing.html'; });
+  landOn(box);
 }
 const fmtGB = (gb) => (gb >= 1024 ? gb / 1024 + 'TB' : gb + 'GB');
+// ---------- loading, timeout and failure states ----------
+const SEARCH_TIMEOUT_MS = 30000;
+let inflight = null, stepTimer = null;
+const STEPS = ['Searching shops in several countries', 'Checking seller pages', 'Adding shipping, import duty and tax', 'Checking which sellers you can trust', 'Still working. Live searches can take up to 10 seconds'];
+function startLoading(query) {
+  const box = $('#results'); show(box, true); box.setAttribute('aria-busy', 'true');
+  box.innerHTML = `<div class="loading"><h2 class="load-h">Looking for ${esc(query)}</h2><p class="load-step" id="loadStep"></p><div class="skel" aria-hidden="true">${'<div class="skel-card"><i></i><i></i><i></i><i></i></div>'.repeat(3)}</div></div>`;
+  let n = 0; const tick = () => { const m = STEPS[Math.min(n++, STEPS.length - 1)]; const el = $('#loadStep'); if (el) el.textContent = m + '...'; if (n === 1 || n === STEPS.length) announce(m); };
+  tick(); clearInterval(stepTimer); stepTimer = setInterval(tick, 2200);
+  for (const b of [$('#go'), $('#confGo')]) b.disabled = true;
+  $('#go').textContent = 'Searching';
+}
+function stopLoading() {
+  clearInterval(stepTimer); $('#results').setAttribute('aria-busy', 'false');
+  for (const b of [$('#go'), $('#confGo')]) b.disabled = false;
+  $('#go').textContent = 'Find it';
+}
+function showFailure(x, timedOut, retry) {
+  const box = $('#results'), net = x instanceof TypeError, can = timedOut || net || !x.status || x.status >= 500 || x.status === 408;
+  const msg = timedOut ? 'The shops took too long to answer. This sometimes works on a second try.' : net ? 'We could not reach Landed. Check your connection and try again.' : x.message || 'Something went wrong.';
+  box.innerHTML = `<div class="failure"><h2>That search did not finish</h2><p class="verdict sm">${esc(msg)}</p><div class="actions">${can ? '<button class="go" id="retryBtn" type="button">Try again</button>' : ''}</div></div>`;
+  $('#retryBtn')?.addEventListener('click', retry);
+  announce('Search failed. ' + msg); landOn(box); $('#retryBtn')?.focus();
+}
 async function compare(query, offers, fresh = false) {
   err(''); lastQuery = query;
+  inflight?.abort(); const ctl = inflight = new AbortController(); let timedOut = false;
+  const to = setTimeout(() => { timedOut = true; ctl.abort(); }, SEARCH_TIMEOUT_MS);
   const t0 = performance.now(), plan = status?.session?.active ? status.session.plan : 'free';
+  startLoading(query);
   try {
-    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value, fresh });
+    const j = await api('compare', { query, offers, dest: $('#dest').value, fxFeePct: $('#fxFee').value, fresh }, 'POST', ctl.signal);
     track('search', { ms: Math.round(performance.now() - t0), plan, res: j.unavailable ? 'unavailable' : j.noMatch || j.needsVariant ? 'nomatch' : 'ok' });
-    render(j, query);
+    stopLoading();
+    try { render(j, query); } catch (x) { console.error(x); showFailure(Object.assign(new Error('The results could not be displayed. Try again.'), { status: 500 }), false, () => compare(query, offers, fresh)); }
   } catch (x) {
+    if (ctl !== inflight) return; // a newer search replaced this one
     track('search', { ms: Math.round(performance.now() - t0), plan, res: 'error' });
+    stopLoading();
     if (x.data?.needsPlan) return showPaywall(x.message);
-    throw x;
-  }
+    showFailure(x, timedOut, () => compare(query, offers, fresh));
+  } finally { clearTimeout(to); if (ctl === inflight) inflight = null; }
 }
 
 const KIND = { refurb_platform: 'Refurbished platform', resale_platform: 'Resale platform', retailer: 'Specialist retailer' };
 const tag = (t, cls) => `<span class="chip ${cls || t}">${esc(t)}</span>`;
-function receipt(row, kind) {
+const COUNTRY = { IN: 'India', US: 'United States', GB: 'United Kingdom', DE: 'Germany', AE: 'UAE' };
+const ST = { trusted: ['Trusted', '✓', 'ok'], noship: ['Import: shipping to you not confirmed', '?', 'mid'], unverified: ['Unverified seller', '!', 'mid'], caution: ['Caution', '!', 'mid'], held: ['Held back', '✕', 'no'] };
+const stChip = (st) => `<span class="st st-${st}"><i aria-hidden="true">${ST[st][1]}</i> ${ST[st][0]}</span>`;
+const stampOf = (st) => ({ trusted: ['CLEARED', 'ok'], noship: ['IMPORT?', 'mid'], unverified: ['UNVERIFIED', 'mid'], caution: ['CAUTION', 'mid'], held: ['HELD', 'no'] }[st]);
+const shipText = (o) => o.shippingKnown === false ? `Shipping not stated, not in the total` : o.shipping ? `Shipping ${money(o.shipping, o.currency)}` : 'Free shipping';
+const where = (o, dest) => (COUNTRY[o.country] || o.country || '?') + (o.country === dest ? ' (your country)' : '');
+// Pieces shared by the full receipt and the expandable compact row.
+function bits(row, dest) {
   const o = row.offer, t = row.trust, l = row.landed, L = row.link;
-  const stamp = kind === 'held' ? (t.verdict === 'avoid' ? ['HELD', 'no'] : ['UNVERIFIED', 'mid']) : ['CLEARED', 'ok'];
   const lines = l.lines.map((x, i) => `<div style="--i:${i}" class="${x.estimated && x.amount > 0 ? 'est' : ''}"><span>${esc(x.label)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span>${money(x.amount, l.currency)}</span></div>`).join('')
     + `<div class="tot" style="--i:${l.lines.length}"><span>Landed total</span><span>${money(l.total, l.currency)}</span></div>`;
   const ico = { pass: '✓', warn: '!', fail: '✕', unknown: '?' };
@@ -282,16 +324,30 @@ function receipt(row, kind) {
   const sv = row.savings ? `<div class="savings"><div class="meter"><b>Possible savings</b></div>${row.savings.applied.map((a) => `<div class="sv"><span>${a.kind === 'giftcard' ? 'Gift card' : 'Coupon'}${a.code ? ' <code>' + esc(a.code) + '</code>' : ''}${a.note ? `<small>${esc(a.note)}${a.stale ? ' · last checked ' + esc(a.verifiedAt) + ', may be stale' : ''}${a.noExpiry ? ' · no expiry stated' : ''}</small>` : ''}</span><span>-${money(a.amount, a.currency)}</span></div>`).join('')}
     <div class="sv tot2"><span>If it works, you pay</span><span>${money(row.savings.landed.total, l.currency)}</span></div><small class="meter">${esc(row.savings.caveats.join(' '))}</small></div>` : '';
   const asOf = /^\d{4}-\d\d-\d\dT/.test(o.priceAsOf || '') ? 'checked ' + new Date(o.priceAsOf).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'as of ' + (o.priceAsOf || 'unknown');
-  const buy = L.ok ? `<a class="buy ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow">${o.source === 'demo' ? 'Sample link (not a real listing)' : o.directLink === false ? 'See listing (opens Google Shopping first)' : 'Go to ' + esc(o.retailerName)}</a><span class="aff-note">${L.affiliate ? esc(L.disclosure) : esc(L.reason)}</span>` : '';
-  return `<article class="receipt ${kind}"><span class="stamp ${stamp[1]}">${stamp[0]}</span>
-    <div><div class="rh"><span>${esc(o.retailerName)} · from ${esc(o.country)}</span><span>${o.source === 'demo' ? 'DEMO' : o.source === 'user' ? 'YOURS' : o.source === 'live' ? 'LIVE' : 'FEED'}</span></div>
-    <div class="tags">${tag(o.condition || 'new')}${o.platformKind ? tag(KIND[o.platformKind] || o.platformKind, 'kind') : ''}</div>
-    <div class="rname">${esc(o.sellerName || o.retailerName)}</div>${o.sizeUnconfirmed ? '<div class="meter">Size not stated in the listing: pick your size on the seller\'s page.</div>' : ''}${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}<div class="meter">${money(o.price, o.currency)} + ${money(o.shipping || 0, o.currency)} shipping${o.shippingKnown === false ? ' (not stated)' : ''} · ${esc(asOf)}${o.productPageChecked ? ' · seller page checked' : ''}</div><div class="lines">${lines}</div></div>
-    <div><div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div>${row.heldReason ? `<p class="heldwhy">${esc(row.heldReason)}</p>` : ''}<ul class="why">${why}</ul>${sv}${buy}</div></article>`;
+  const label = o.source === 'demo' ? 'Sample link (not a real listing)' : o.directLink === false ? 'See listing (opens Google Shopping first)' : 'Go to ' + esc(o.retailerName);
+  const buy = L.ok ? `<a class="buy ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow">${label}</a><span class="aff-note">${L.affiliate ? esc(L.disclosure) : esc(L.reason)}</span>` : '';
+  const delivery = o.country === dest || !o.country ? '' : `<div class="meter">Imported from ${esc(COUNTRY[o.country] || o.country)}. ${o.shipsToDest === true ? 'The seller ships to your country.' : '<b>We could not confirm this seller ships to your country.</b>'}</div>`;
+  const notes = `${o.sizeUnconfirmed ? '<div class="meter">Size not stated in the listing: pick your size on the seller\'s page.</div>' : ''}${o.authenticity ? `<div class="meter">Authenticity: ${esc(o.authenticity)}</div>` : ''}${o.sellerNote ? `<div class="meter">${esc(o.sellerNote)}</div>` : ''}${delivery}<div class="meter">${money(o.price, o.currency)} + ${esc(shipText(o))} · ${esc(asOf)}${o.productPageChecked ? ' · seller page checked' : ''}</div>`;
+  const trust = `<div class="meter">Trust <b>${t.score}/100</b> · ${t.coverage}% of checklist known · <b>${esc(t.verdict)}</b></div>${row.heldReason ? `<p class="heldwhy">${esc(row.heldReason)}</p>` : ''}<ul class="why">${why}</ul>${sv}${buy}`;
+  return { lines, notes, trust, buyOnly: L.ok ? `<a class="buy sm ${L.affiliate ? '' : 'off'}" href="${esc(L.url)}" target="_blank" rel="${L.affiliate ? 'sponsored ' : ''}noopener nofollow" aria-label="${o.directLink === false ? 'See listing for' : 'Go to'} ${esc(o.retailerName)}, ${esc(o.sellerName || '')}">${o.directLink === false ? 'See listing' : 'Go to shop'}</a>` : '' };
+}
+function receipt(row, kind, st = 'trusted', dest) {
+  const o = row.offer, b = bits(row, dest), stamp = stampOf(st);
+  return `<article class="receipt ${kind} st-${st}"><span class="stamp ${stamp[1]}">${stamp[0]}</span>
+    <div><div class="rh"><span>${esc(o.retailerName)} · ${esc(where(o, dest))}</span><span>${o.source === 'demo' ? 'DEMO' : o.source === 'user' ? 'YOURS' : o.source === 'live' ? 'LIVE' : 'FEED'}</span></div>
+    <div class="tags">${stChip(st)}${tag(o.condition || 'new')}${o.platformKind ? tag(KIND[o.platformKind] || o.platformKind, 'kind') : ''}</div>
+    <div class="rname">${esc(o.sellerName || o.retailerName)}</div>${b.notes}<div class="lines">${b.lines}</div></div>
+    <div>${b.trust}</div></article>`;
+}
+// A compact row: seller, shop, condition, country, final price and status in one line, trust reasons on expand, link beside it.
+function orow(it, rank, dest) {
+  const row = it.row, o = row.offer, b = bits(row, dest);
+  return `<li class="orow st-${it.status}" data-rank="${rank}"><details><summary><span class="rk">${rank}</span><span class="who"><b>${esc(o.sellerName || o.retailerName)}</b><small>${esc(o.retailerName)} · ${esc(where(o, dest))} · ${esc(shipText(o))}</small></span><span class="oc">${tag(o.condition || 'new')}${stChip(it.status)}</span><span class="pr">${money(row.landed.total, row.landed.currency)}</span></summary>
+    <div class="obody"><div>${b.notes}<div class="lines">${b.lines}</div></div><div>${b.trust}</div></div></details>${b.buyOnly}</li>`;
 }
 
 function countUp(el, to, cur) {
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return (el.textContent = money(to, cur));
+  if (reduced()) return (el.textContent = money(to, cur));
   const t0 = performance.now();
   (function tick(t) { const p = Math.min(1, (t - t0) / 900); el.textContent = money(to * (1 - Math.pow(1 - p, 3)), cur); if (p < 1) requestAnimationFrame(tick); })(t0);
 }
@@ -316,12 +372,7 @@ async function share(j) {
 
 // ---------- extra result panels ----------
 function altBlock(j) {
-  if (j.alt) {
-    const note = '<p class="hint">Refurbished and used units are ranked on their own, cheapest first, and are not mixed into the new-unit ranking. They carry no new-unit warranty unless the seller states one: check the grade and the warranty.</p>';
-    const sect = (k, title) => { const a = j.alt[k]; if (!a) return ''; return `<p class="sub">${title} (${a.count}), cheapest first</p><div class="grid">${[a.winner, ...a.others].filter(Boolean).map((r) => receipt(r, '')).join('')}${a.held.map((r) => receipt(r, 'held')).join('')}</div>`; };
-    const out = sect('refurbished', 'Refurbished') + sect('used', 'Used');
-    return out ? note + out : '';
-  }
+  if (j.alt) return '';
   const c = j.altCounts; if (!c || (!c.refurbished && !c.used)) return '';
   return `<p class="hint">We also found ${c.refurbished ? c.refurbished + ' refurbished' : ''}${c.refurbished && c.used ? ' and ' : ''}${c.used ? c.used + ' used' : ''} listing${c.refurbished + c.used > 1 ? 's' : ''}. Sign in to see them ranked.</p>`;
 }
@@ -372,8 +423,61 @@ function renderHelp(j, query) {
     if (lastLink) { f.elements.url.value = lastLink.url.split('?')[0]; f.elements.retailerName.value = lastLink.host || ''; }
     f.elements.price.focus(); $('#ownBox').scrollIntoView({ behavior: 'smooth' });
   });
-  box.scrollIntoView({ behavior: 'smooth' });
+  landOn(box);
 }
+
+// ---------- the offer list: sort, filter, show more ----------
+let listState = null, view = { ...DEFAULT_VIEW }, shown = {}, painted = [];
+const SECTION = { new: 'New units', refurbished: 'Refurbished', used: 'Used' };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const summaryLine = (j) => j.winner ? `Cheapest trusted offer ${money(j.winner.landed.total, j.currency)} at ${j.winner.offer.retailerName}.${j.gated ? '' : ' Use the sort and filter controls to explore the list.'}` : j.gated ? 'Results ready.' : 'No trusted seller found. Offers are listed below, each marked with why it is not trusted.';
+function controlsHtml(f) {
+  const n = Object.values(f.conds).reduce((a, b) => a + b, 0); if (n < 4) return '';
+  const tog = (name, val, label, count) => `<label class="tog"><input type="checkbox" name="${name}" value="${esc(val)}"> ${esc(label)} <span>${count}</span></label>`;
+  const conds = Object.keys(f.conds).length > 1 ? `<fieldset><legend>Condition</legend>${Object.keys(f.conds).map((c) => tog('cond', c, SECTION[c] || c, f.conds[c])).join('')}</fieldset>` : '';
+  const ctr = Object.keys(f.countries).length > 1 ? `<fieldset><legend>Seller country</legend>${Object.keys(f.countries).sort().map((c) => tog('country', c, COUNTRY[c] || c, f.countries[c])).join('')}</fieldset>` : '';
+  const tr = f.trusted && f.other ? `<label class="tog tonly"><input type="checkbox" name="trusted"> Trusted only <span>${f.trusted}</span></label>` : '';
+  return `<form id="ctl" class="ctl" aria-label="Sort and filter offers"><label class="ctl-sort">Sort by<select name="sort"><option value="price">Landed price, trusted first (default)</option><option value="trust">Trust score</option><option value="all">Landed price, all offers</option></select></label>${conds}${ctr}${tr}<button type="button" class="linkbtn" id="resetView" hidden>Reset filters</button><p id="viewCount" class="count" aria-hidden="true"></p></form>`;
+}
+const DIVIDER = 'Not trusted: unverified sellers, imports we cannot confirm will ship to you, and offers held back';
+const div = (items, i, tagName) => view.sort === 'price' && !items[i].trusted && (i === 0 || items[i - 1].trusted) ? (tagName === 'li' ? `<li class="divider">${DIVIDER}</li>` : `<p class="sub divider">${DIVIDER}</p>`) : '';
+const compactRows = (items, from, to, dest) => items.slice(from, to).map((it, k) => div(items, from + k, 'li') + orow(it, EXPANDED + from + k + 1, dest)).join('');
+function sectionHtml(s, dest) {
+  const head = `<h3 class="sec-h">${SECTION[s.cond]} <span>${plural(s.items.length, 'offer')}${s.items.length !== s.total ? ` shown of ${s.total}` : ''}</span></h3>${s.cond === 'new' ? '' : '<p class="hint">Ranked on their own, cheapest first, never mixed into the new-unit ranking. They carry no new-unit warranty unless the seller states one: check the grade and the warranty.</p>'}`;
+  if (!s.items.length) return `<div class="osec" data-cond="${s.cond}">${head}<p class="hint">No offers here match your filters.</p></div>`;
+  const top = s.items.slice(0, EXPANDED), rest = s.items.slice(EXPANDED), n = Math.min(rest.length, shown[s.cond] ?? PAGE);
+  const cards = top.map((it, i) => div(top, i, 'p') + receipt(it.row, i === 0 && it.winner ? 'win' : it.trusted ? '' : 'held', it.status, dest)).join('');
+  const list = rest.length ? `<p class="sub">More offers (${rest.length})</p><ol class="olist" data-cond="${s.cond}">${compactRows(rest, 0, n, dest)}</ol>${rest.length > n ? `<button type="button" class="go sm ghosty more" data-more="${s.cond}">Show ${Math.min(PAGE, rest.length - n)} more (${rest.length - n} left)</button>` : ''}` : '';
+  return `<div class="osec" data-cond="${s.cond}">${head}<div class="grid">${cards}</div>${list}</div>`;
+}
+function paintOffers() {
+  const box = $('#offers'); if (!box || !listState) return;
+  painted = viewSections(listState.sections, view); const dest = listState.j.dest;
+  const n = painted.reduce((a, s) => a + s.items.length, 0), all = painted.reduce((a, s) => a + s.total, 0);
+  box.innerHTML = painted.length ? painted.map((s) => sectionHtml(s, dest)).join('') : '<p class="hint">Pick at least one condition, or reset the filters.</p>';
+  watch(box);
+  const c = $('#viewCount'); if (c) c.textContent = n === all ? `${plural(all, 'offer')}` : `Showing ${n} of ${all} offers`;
+  $('#resetView')?.toggleAttribute('hidden', isDefaultView(view));
+  return n === all ? `${plural(all, 'offer')}` : `Showing ${n} of ${all} offers`;
+}
+function readView(f) {
+  const d = new FormData(f);
+  view = { sort: d.get('sort') || 'price', conds: d.getAll('cond'), countries: d.getAll('country'), trustedOnly: d.has('trusted') }; shown = {};
+  announce(paintOffers());
+}
+const resultsBox = $('#results');
+resultsBox.addEventListener('change', (e) => { const f = e.target.closest?.('#ctl'); if (f) readView(f); });
+resultsBox.addEventListener('submit', (e) => { if (e.target.id === 'ctl') e.preventDefault(); });
+resultsBox.addEventListener('click', (e) => {
+  if (e.target.closest?.('#resetView')) { const f = $('#ctl'); f.reset(); readView(f); $('#ctl select').focus(); return; }
+  const b = e.target.closest?.('[data-more]'); if (!b) return;
+  const s = painted.find((x) => x.cond === b.dataset.more), rest = s.items.slice(EXPANDED), from = Math.min(rest.length, shown[s.cond] ?? PAGE), to = Math.min(rest.length, from + PAGE);
+  shown[s.cond] = to;
+  const ol = b.parentElement.querySelector('.olist'), t = document.createElement('template'); t.innerHTML = compactRows(rest, from, to, listState.j.dest); ol.append(t.content); watch(ol);
+  if (to >= rest.length) b.remove(); else b.textContent = `Show ${Math.min(PAGE, rest.length - to)} more (${rest.length - to} left)`;
+  ol.querySelector(`[data-rank="${EXPANDED + from + 1}"] summary`)?.focus();
+  announce(`${to - from} more offers shown, ${rest.length - to} left.`);
+});
 
 function render(j, query) {
   const box = $('#results'); show(box, true);
@@ -382,13 +486,13 @@ function render(j, query) {
     box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(j.product.name)}</h2><p class="verdict">${j.variantKind === 'size' ? 'Which size do you want?' : 'Which version do you mean?'}</p><p class="hint">${j.variantKind === 'size' ? 'Prices change a lot from size to size, so we never mix them.' : 'Storage sizes have different prices, so we never mix them.'} Pick one and we compare only that.</p>
       <div class="variant-opts">${j.options.map((o, i) => `<button type="button" class="vopt" data-i="${i}"><b>${esc(o.label)}</b><span>from ${money(o.from.price, o.from.currency)} · ${esc(o.from.shop)} · ${o.count} listing${o.count > 1 ? 's' : ''}</span></button>`).join('') || '<p class="mute">We found no listings with a stated storage size. Try adding the size to the name.</p>'}</div>${coverageBlock(j)}`;
     box.querySelectorAll('.vopt').forEach((b) => b.addEventListener('click', () => { const o = j.options[+b.dataset.i]; $('#q').value = o.query; compare(o.query).catch((x) => err(x.message)); }));
-    return box.scrollIntoView({ behavior: 'smooth' });
+    return landOn(box);
   }
   if (j.exactNone) {
     box.innerHTML = `<div class="banner"><b>LIVE PRICES</b><span>${esc(j.label)}</span></div><h2>${esc(query)}</h2><p class="verdict">We found no listing that matches that exact version.</p><p class="hint">We only rank an exact match, so nothing is guessed. Check the storage size and model name.</p>${variantsBlock(j)}${coverageBlock(j)}`;
-    return box.scrollIntoView({ behavior: 'smooth' });
+    return landOn(box);
   }
-  if (j.noMatch) { box.innerHTML = `<p class="verdict">No match for "${esc(query)}".</p><p class="mute">${esc(j.label)}</p>${j.catalog ? `<p>The demo catalog only has: ${j.catalog.map(esc).join(', ')}.</p>` : '<p>Nothing in your source matched. Try a shorter name.</p>'}`; return box.scrollIntoView({ behavior: 'smooth' }); }
+  if (j.noMatch) { box.innerHTML = `<p class="verdict">No match for "${esc(query)}".</p><p class="mute">${esc(j.label)}</p>${j.catalog ? `<p>The demo catalog only has: ${j.catalog.map(esc).join(', ')}.</p>` : '<p>Nothing in your source matched. Try a shorter name.</p>'}`; return landOn(box); }
   const demo = j.mode === 'demo', cur = j.currency;
   let h = `<div class="banner"><b>${demo ? 'DEMO DATA' : j.mode === 'user' ? 'YOUR OFFERS' : j.mode === 'live' ? 'LIVE PRICES' : 'LIVE FEED'}</b><span>${esc(j.label)}</span><span>FX: ${esc(j.fx.source)}, ${esc(j.fx.date)}${j.fx.live ? '' : ' (not live)'}</span><span>Delivering to ${esc(j.dest)}${j.fxFeePct ? ' · card fee ' + j.fxFeePct + '%' : ''}</span></div><p class="disclaimer">Landed only compares offers. You buy on the seller's own site, the decision is yours, and we do not handle orders, deliveries or disputes. See the <a href="/terms.html">Terms</a>.</p><h2>${esc(j.product.name)}</h2>${metaBlock(j)}`;
   if (j.winner) {
@@ -398,17 +502,17 @@ function render(j, query) {
   if (j.colourNote) h += `<div class="warnbox"><b>Check the colour:</b> ${esc(j.colourNote)}</div>`;
   if (j.cheapestAny) h += `<div class="warnbox good"><b>Cheaper if you accept ${esc(j.cheapestAny.condition)}:</b> ${esc(j.cheapestAny.retailerName)} lands at ${money(j.cheapestAny.total, j.cheapestAny.currency)}, ${money(j.cheapestAny.savingVsNew, j.cheapestAny.currency)} under the cheapest new unit. It is not the same product: check the grade and the warranty before you buy.</div>`;
   h += historyBlock(j);
-  h += '<div class="grid">' + (j.winner ? receipt(j.winner, 'win') : '') + j.others.map((r) => receipt(r, '')).join('') + '</div>';
   if (j.gated) {
     const n = j.locked.others + j.locked.held;
-    h += `<div class="locked"><div class="grid" aria-hidden="true"><div class="ghostcard"><i></i><i></i><i></i><i></i></div><div class="ghostcard"><i></i><i></i><i></i><i></i></div></div>
+    h += `<div class="grid">${j.winner ? receipt(j.winner, 'win', 'trusted', j.dest) : ''}</div><div class="locked"><div class="grid" aria-hidden="true"><div class="ghostcard"><i></i><i></i><i></i><i></i></div><div class="ghostcard"><i></i><i></i><i></i><i></i></div></div>
       <div class="lock-cta"><h3>${n ? `${n} more offer${n > 1 ? 's' : ''} ranked and checked` : 'Create a free account for the full view'}</h3><p class="mute">${j.locked.cheaperHeld ? 'One cheaper offer was held back, and we show you why. ' : ''}A free account shows every offer, the savings, and the trust reasons behind each.</p><button class="go" id="unlock" type="button">Create free account</button></div></div>`;
   } else {
+    listState = { j, sections: sectionsOf(j) }; view = { ...DEFAULT_VIEW, conds: [], countries: [] }; shown = {};
     if (j.cheaperButHeld) h += `<div class="warnbox"><b>Cheaper, but held back:</b> ${esc(j.cheaperButHeld.offer.retailerName)} lands at ${money(j.cheaperButHeld.landed.total, cur)} and did not clear the checklist. Reasons are on its receipt below.</div>`;
-    if (j.held.length) h += `<p class="sub">Held back or unverified</p><div class="grid">${j.held.map((r) => receipt(r, 'held')).join('')}</div>`;
+    h += controlsHtml(facets(listState.sections)) + '<div id="offers"></div>';
   }
   h += altBlock(j) + variantsBlock(j) + specialistsBlock(j) + coverageBlock(j);
-  box.innerHTML = h; watch(box); box.scrollIntoView({ behavior: 'smooth' });
+  box.innerHTML = h; if (listState && !j.gated) paintOffers(); watch(box); announce(summaryLine(j)); landOn(box);
   $('#refreshBtn')?.addEventListener('click', () => compare(query, undefined, true).catch((x) => err(x.message)));
   if (j.winner) countUp($('#big'), j.winner.landed.total, cur);
   $('#shareBtn')?.addEventListener('click', () => share(j));

@@ -30,7 +30,7 @@ function render(b, status) {
   const p = b.pass;
   if (!p) {
     card.append(el('h2', null, 'No active pass'), el('p', 'mute', 'You are on the free plan: 2 product searches in total. A pass gives you more searches, photo search and every offer ranked.'));
-    const a = el('a', 'go', 'See passes'); a.href = '/#pricing'; card.append(a); return;
+    const a = el('a', 'go', 'See passes'); a.href = '/pricing.html'; card.append(a); return;
   }
   const label = { active: 'Active', expiring: 'Ending soon', expired: 'Ended' }[p.status];
   const top = el('div', 'plan-top'); top.append(el('h2', null, p.name), el('span', 'status ' + p.status, label)); card.append(top);
@@ -60,7 +60,7 @@ function render(b, status) {
     });
     act.append(t);
   }
-  const renew = el('a', 'go sm', p.status === 'expired' ? 'Buy a new pass' : p.recurring ? 'Change plan' : 'Renew now'); renew.href = '/#pricing'; act.append(renew);
+  const renew = el('a', 'go sm', p.status === 'expired' ? 'Buy a new pass' : p.recurring ? 'Change plan' : 'Renew now'); renew.href = '/pricing.html'; act.append(renew);
   card.append(act);
   if (!p.recurring && p.status !== 'expired') card.append(el('p', 'hint', 'To renew automatically, tick "Renew my pass automatically" when you buy your next pass.'));
 }

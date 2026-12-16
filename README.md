@@ -19,7 +19,7 @@ npm start       # http://localhost:3000, demo mode, no keys needed
 |---|---|
 | Landed-cost math, trust checklist, ranking, affiliate builder, link parsing | Real logic, tested |
 | FX rates | Real: ECB reference rates via frankfurter.dev, dated on every result. Falls back to labelled sample rates if the call fails |
-| Duty and tax rates | **Rough defaults**, shown as estimates. Edit `REGIONS` in `lib/landed.js` for your categories |
+| Duty and tax rates | **Rough defaults**, shown as estimates. Per-country, per-category rates live in `DUTY_TABLE` in `lib/landed.js`; sources and which are unverified are in `docs/DUTY-SOURCES.md` |
 | Offer data, default (`SOURCE_MODE=demo`) | **Fictional.** Made-up products and sellers, labelled DEMO everywhere. Never real prices |
 | Offer data, `SOURCE_MODE=feed` | Real if your feed is real. Point `OFFERS_FEED_URL` at a JSON array of offers (shape in `lib/sources.js`) |
 | "Enter your own offers" form | Real: you type real prices, it does the rest |
