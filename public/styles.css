@@ -338,3 +338,5 @@ dialog h3{font:850 32px/1 var(--display);letter-spacing:-.04em;max-width:10em}di
 .imp-levers{margin:36px 0}.imp-lever{border-top:2px solid var(--ink);padding:12px 0}.imp-lever h3{font-size:20px}.imp-lever .hint a{overflow-wrap:anywhere}
 .imp-manual{margin:28px 0;padding:14px 18px;border:2px solid var(--ink);border-radius:20px;background:var(--paper)}.imp-manual .ordform{display:grid;gap:10px;margin-top:12px}
 @media (max-width:520px){.imp-verdict,.imp-card{padding:14px}.imp-bar .go{width:100%}}
+
+.affline{font-size:13px;color:var(--mute);max-width:70ch}

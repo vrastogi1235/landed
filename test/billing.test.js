@@ -117,3 +117,10 @@ test('checkout always creates a renewing subscription, and the page says so befo
   assert.match(terms, /Passes renew automatically/); assert.match(terms, /Billing page/);
   assert.match(app, /Renews every/); assert.doesNotMatch(app, /<small> once<\/small>/);
 });
+
+test('affiliate disclosure stays visible: footer statement on the main pages, a short label on each earning link, no owner-only text shown to users', () => {
+  for (const f of ['index', 'how-it-works', 'faq', 'pricing', 'import']) assert.match(readFileSync(`public/${f}.html`, 'utf8'), /As an Amazon Associate we earn from qualifying purchases/, f);
+  const app = readFileSync('public/app.js', 'utf8');
+  assert.match(app, /Affiliate link/); assert.doesNotMatch(app, /esc\(L\.reason\)/); // the "no tag set" owner note must never reach a visitor
+  assert.match(app, /rel="\$\{L\.affiliate \? 'sponsored '/);
+});
