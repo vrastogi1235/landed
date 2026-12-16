@@ -124,3 +124,9 @@ test('affiliate disclosure stays visible: footer statement on the main pages, a 
   assert.match(app, /Affiliate link/); assert.doesNotMatch(app, /esc\(L\.reason\)/); // the "no tag set" owner note must never reach a visitor
   assert.match(app, /rel="\$\{L\.affiliate \? 'sponsored '/);
 });
+
+test('plans never promise photo search unless it is switched on', () => {
+  const app = readFileSync('public/app.js', 'utf8');
+  assert.match(app, /status\.vision \? '<li>Photo search included<\/li>' : ''/);
+  assert.match(app, /label\.photo[\s\S]{0,80}hidden = !status\.vision/);
+});
