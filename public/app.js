@@ -352,11 +352,12 @@ function historyBlock(j) {
 function renderHelp(j, query) {
   const box = $('#results'), h = j.help;
   const a = h?.attrs, bits = a ? [a.brand && a.brand[0].toUpperCase() + a.brand.slice(1), a.storageGB && fmtGB(a.storageGB), ...(a.colours || []).slice(0, 2), ...(a.variants || [])].filter(Boolean) : [];
-  const sections = (h?.sections || []).map((s) => `<div class="help-sec ${s.abroad ? 'abroad' : ''}"><p class="sub">${esc(s.title)}</p>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}<div class="help-links">${s.links.map((l) => `<a class="go sm ghosty" href="${esc(l.url)}" target="_blank" rel="noopener nofollow">${esc(l.name)}${l.kind === 'resale_platform' ? ' (resale)' : l.kind === 'refurb_platform' ? ' (refurbished)' : ''} ↗</a>`).join('')}</div></div>`).join('');
+  const sections = (h?.sections || []).map((s) => `<div class="help-sec ${s.abroad ? 'abroad' : ''}"><p class="sub">${esc(s.title)}</p>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}<div class="help-links">${s.links.map((l) => `<a class="go sm ghosty" href="${esc(l.url)}" target="_blank" rel="${l.affiliate ? 'sponsored ' : ''}noopener nofollow">${esc(l.name)}${l.kind === 'resale_platform' ? ' (resale)' : l.kind === 'refurb_platform' ? ' (refurbished)' : ''} ↗</a>`).join('')}</div></div>`).join('');
+  const anyAff = (h?.sections || []).some((s) => s.links.some((l) => l.affiliate));
   box.innerHTML = `<div class="banner"><b>LIVE PRICES NOT CONNECTED</b><span>We will not make up prices.</span></div>
     <h2>${esc(h?.attrs?.display || query)}</h2><div class="meta">${[h?.category && h.category !== 'general' ? h.category : '', ...bits].filter(Boolean).map(chip).join('')}</div>
     <p class="lede sm">Landed cannot search live prices yet. Here is the product we identified from what you gave us, and where to look yourself. ${esc(h?.note || '')}</p>
-    ${sections}
+    ${sections}${anyAff ? '<p class="hint">Some of these links are affiliate links: if you buy through one we may earn a commission at no extra cost to you. It never changes the order of results.</p>' : ''}
     <div class="warnbox good"><b>Found a price?</b> Add it and Landed works out the full landed cost, duty, tax and the trust checklist for you. Add two or three from different shops and it ranks them cheapest first.<div class="actions"><button class="go sm" id="addFound" type="button">Add a price I found</button></div></div>`;
   $('#addFound').addEventListener('click', () => {
     const f = $('#ownForm'); $('#ownBox').open = true;

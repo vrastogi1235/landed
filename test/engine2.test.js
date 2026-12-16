@@ -65,7 +65,7 @@ test('end to end: asks for the size, then ranks that size with direct links, and
   let lookups = 0;
   globalThis.fetch = async (url) => {
     const u = new URL(url);
-    if (u.searchParams.get('engine') === 'google_immersive_product') { lookups++; return { ok: true, json: async () => IMM }; }
+    if (u.searchParams.get('engine') === 'google_immersive_product') { lookups++; return { ok: true, json: async () => ({ product_results: { stores: [{ ...IMM.product_results.stores[0], extracted_price: 13999 }] } }) }; }
     if (u.searchParams.get('engine') === 'google_shopping') return { ok: true, status: 200, json: async () => (u.searchParams.get('gl') === 'in' ? search : { shopping_results: [] }) };
     return { ok: false, status: 500, json: async () => ({}) };
   };
@@ -77,7 +77,7 @@ test('end to end: asks for the size, then ranks that size with direct links, and
     assert.equal(ask.needsVariant, true); assert.equal(ask.variantKind, 'size'); assert.deepEqual(ask.options.map((o) => o.label), ['UK 10', 'UK 8']);
     const raw = await go('converse isabel marant chuck 70 low vanilla white UK 10');
     const j = JSON.parse(raw);
-    assert.equal(j.winner.offer.retailerName, 'Culture Circle'); assert.equal(j.winner.offer.price, 19661); // price confirmed on the seller lookup
+    assert.equal(j.winner.offer.retailerName, 'Culture Circle'); assert.equal(j.winner.offer.price, 13999); // price confirmed on the seller lookup
     assert.ok(j.winner.offer.url.startsWith('https://www.culture-circle.com/products/')); assert.equal(j.winner.offer.directLink, true); assert.equal(j.winner.offer.productPageChecked, true);
     assert.ok(lookups >= 1 && lookups <= 3);
     assert.ok(!raw.includes('SUPERSECRETKEY') && !raw.includes('page_token') && !raw.includes('productApi')); // nothing internal leaves the server
@@ -104,4 +104,43 @@ test('a price far below its peers cannot win unless the seller is established; e
   assert.ok(held && /typical price/.test(held.heldReason)); assert.ok(!r.others.some((x) => x.offer.id === 'low-mkt'));
   assert.equal(compareOffers(offers.slice(0, 4), 'US', R).winner.offer.id, 'n0'); // too few peers to call anything an outlier
   assert.equal(parseProduct('Xiaomi Redmi Buds 5').category, 'other'); assert.equal(parseProduct('Redmi Note 13 128GB').category, 'phone');
+});
+
+import { buildAffiliateLink } from '../lib/affiliate.js';
+import { buildHelp } from '../lib/lookup.js';
+test('affiliate: a default template covers every other shop, never Google pages, never non-https, and the owner controls Amazon on live prices', () => {
+  const env = { AFFILIATE_DEFAULT_TEMPLATE: 'https://net.example/r?id=ME&url={encoded}', AMAZON_TAG_IN: 'me-21' };
+  const r = buildAffiliateLink('https://www.culture-circle.com/products/all/x?gclid=1', env);
+  assert.equal(r.affiliate, true); assert.equal(r.network, 'default');
+  assert.equal(r.url, 'https://net.example/r?id=ME&url=' + encodeURIComponent('https://www.culture-circle.com/products/all/x?gclid=1')); assert.match(r.disclosure, /commission/);
+  assert.equal(buildAffiliateLink('https://www.google.com/search?ibp=oshop', env).affiliate, false);
+  assert.equal(buildAffiliateLink('http://plain.example/x', env).affiliate, false);
+  assert.equal(buildAffiliateLink('https://a.test/x', { AFFILIATE_DEFAULT_TEMPLATE: 'http://insecure/{encoded}' }).affiliate, false); // a template must be https
+  assert.equal(buildAffiliateLink('https://a.test/x', { AFFILIATE_DEFAULT_TEMPLATE: 'https://net.example/no-placeholder' }).affiliate, false);
+  assert.equal(buildAffiliateLink('https://www.amazon.in/dp/B0ABCDEFGH', env).network, 'amazon'); // a specific rule beats the default
+  assert.equal(buildAffiliateLink('https://a.test/x', {}).affiliate, false); // no ID, no commission, plain link
+});
+
+test('affiliate: the where-to-look links earn too, and Amazon links on live prices stay untagged unless the owner opts in', () => {
+  const env = { AMAZON_TAG_IN: 'me-21', AFFILIATE_DEFAULT_TEMPLATE: 'https://net.example/r?id=ME&url={encoded}' };
+  const links = buildHelp('converse chuck 70 low', 'IN', env).sections.flatMap((s) => s.links);
+  assert.ok(links.find((l) => l.name === 'Amazon India').url.includes('tag=me-21'));
+  const direct = links.filter((l) => !/google\./.test(new URL(l.url.startsWith('https://net.example') ? decodeURIComponent(l.url.split('url=')[1]) : l.url).hostname));
+  const nonAmazon = direct.filter((l) => !/amazon\./.test(l.url.startsWith('https://net.example') ? decodeURIComponent(l.url.split('url=')[1]) : l.url) || /tag=me-21/.test(l.url));
+  assert.ok(nonAmazon.length >= 6 && nonAmazon.every((l) => l.affiliate && l.disclosure)); // every shop link that can earn does: Flipkart, eBay, Noon, and Amazon India with its tag
+  assert.ok(direct.filter((l) => /amazon\.(com|co\.uk|ae|de)/.test(l.url)).every((l) => !l.affiliate)); // Amazon countries without a tag stay plain: never wrapped by another network
+  assert.ok(links.filter((l) => /google\./.test(new URL(l.url).hostname)).every((l) => !l.affiliate)); // Google's own pages cannot
+  assert.equal(links.find((l) => l.name === 'Google Shopping').affiliate, false);
+  const noIds = buildHelp('converse chuck 70 low', 'IN', {}).sections.flatMap((s) => s.links);
+  assert.ok(noIds.every((l) => !l.affiliate && !/tag=|net\.example/.test(l.url))); // nothing is invented without IDs
+});
+
+import { compareOffers as cmp } from '../lib/compare.js';
+test('affiliate on live Amazon prices: off by default, on only with AMAZON_TAG_ON_LIVE=1, and ranking never changes', () => {
+  const R = { USD: 1, INR: 100, EUR: 0.9, GBP: 0.8, AED: 3.67 };
+  const o = { id: 'a', url: 'https://www.amazon.in/dp/B0ABCDEFGH', country: 'IN', price: 1000, currency: 'INR', shipping: 0, shippingKnown: true, retailerName: 'Amazon.in', sellerType: 'marketplace_unverified', buyerProtection: true, warrantyValidInDest: true, rating: null, source: 'live', shipsToDest: true };
+  const env = { AMAZON_TAG_IN: 'me-21' };
+  const off = cmp([o], 'IN', R, { env }), on = cmp([o], 'IN', R, { env: { ...env, AMAZON_TAG_ON_LIVE: '1' } });
+  assert.equal(off.winner.link.affiliate, false); assert.equal(on.winner.link.affiliate, true); assert.ok(on.winner.link.url.includes('tag=me-21'));
+  assert.equal(off.winner.landed.total, on.winner.landed.total);
 });
