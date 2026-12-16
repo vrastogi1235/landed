@@ -173,3 +173,19 @@ test('status reports the Supabase store by kind and never shows its key', async 
   assert.equal((await r.json()).store, 'supabase');
   assert.ok(!JSON.stringify(await (await withFetch(f.fetch, () => route(new Request('http://x/api/status'), ENV))).json()).includes(NEW_KEY));
 });
+
+import { getStore as getStoreFresh, resetKeyRejected } from '../lib/store.js';
+test('a rejected Supabase service key (401) falls back to memory instead of taking the site down, and says so', async () => {
+  const real = globalThis.fetch; let calls = 0; const logged = [], err = console.error; console.error = (...a) => logged.push(a.join(' '));
+  try {
+    globalThis.fetch = async () => { calls++; return new Response('{"message":"Invalid API key"}', { status: 401 }); };
+    const env = { SUPABASE_URL: 'https://p.supabase.co', SUPABASE_SERVICE_KEY: 'sb_secret_WRONGKEY1234567890' };
+    const st = getStoreFresh(env);
+    assert.equal(await st.incr('k1', 60), 1); // served by memory, no throw
+    assert.equal(await st.incr('k1', 60), 2);
+    assert.equal(st.durable, false); assert.equal(st.kind, 'memory');
+    assert.equal(getStoreFresh(env).kind, 'memory'); // later calls skip Supabase entirely
+    const before = calls; await getStoreFresh(env).incr('k2', 60); assert.equal(calls, before);
+    assert.ok(logged.some((l) => /service key was rejected/.test(l)) && !logged.join('').includes('WRONGKEY'));
+  } finally { globalThis.fetch = real; console.error = err; resetKeyRejected(); }
+});
