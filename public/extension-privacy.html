@@ -4,33 +4,37 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
 <body><header class="top"><a class="mark" href="/">Landed<i>.</i></a><nav><a href="/how-it-works.html">How it works</a><a href="/shop-check.html">Shop check</a><a href="/decide.html">Buy or import?</a><a href="/pricing.html">Plans</a><a href="/faq.html">FAQ</a><a href="/extension.html">Extension</a></nav></header>
 <main class="legal">
-<p class="kicker">Last updated 16 December 2026</p>
+<p class="kicker">Last updated 16 December 2026 (version 0.3.0)</p>
 <h1>Landed browser extension: privacy policy</h1>
-<p class="note">Short version: the extension reads the product on a supported shop's product page, and sends it to Landed only when you ask for a price check. It does not track your browsing, and we do not sell data.</p>
+<p class="note">Short version: the extension reads the page you are on only when you click its icon, and sends the product to Landed only when you ask for a price check. It does not track your browsing, and we do not sell data.</p>
 
 <h2>Single purpose</h2>
-<p>The extension does one thing: on a product page at a supported shop, it checks whether a trusted seller elsewhere is cheaper once shipping, import duty, tax and currency conversion are added.</p>
+<p>The extension does one thing: for the product page you are viewing, it checks whether a trusted seller elsewhere is cheaper once shipping, import duty, tax and currency conversion are added.</p>
 
 <h2>Where it runs</h2>
-<p>Only on the shop websites listed in the extension's permissions (Amazon India, US, UK, Germany and UAE, Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt and noon) and on the Landed website for connecting your account. On every other website it does nothing and reads nothing.</p>
+<p><b>Any shop, only when you click.</b> When you click the Landed icon in Chrome's toolbar, the extension reads the tab you clicked it on, once, using Chrome's "activeTab" permission. Chrome gives it that one tab and takes the access back when you leave the page. It has no standing access to any website and reads nothing in the background.</p>
+<p><b>The yellow button on the main shops.</b> On Amazon (India, US, UK, Germany, UAE), Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt and noon, it can also show a small "Check cheaper on Landed" button on product pages. To decide whether to show it, it reads the product on that page in your browser; nothing is sent until you click.</p>
+<p><b>Automatic price history on Amazon and Flipkart (off unless you turn it on).</b> The extension asks once. If you say yes, opening a product page on Amazon or Flipkart sends that product's marketplace ID (the Amazon ASIN or Flipkart product ID), its name, price and currency, the shop's host name and your chosen country to Landed, which adds the day and shows a small price chart on the page. You can turn it off in the extension's settings.</p>
+<p>It also talks to the Landed website, for connecting your account.</p>
 
 <h2>What it reads</h2>
 <ul>
-<li>On a product page of a supported shop: the product name, brand, model, barcode number (GTIN), price and currency, taken from the page's own product data (structured data, product meta tags, or the product title and price on the page).</li>
+<li>On the product page you clicked the icon on (or a product page of the shops above): the product name, brand, model, barcode number (GTIN), price and currency, taken from the page's own product data (structured data, product meta tags, or the product title and price on the page).</li>
 <li>It does <b>not</b> read your browsing history, other tabs, pages on other websites, search or category pages, forms, passwords, payment details, cookies, or anything you type.</li>
 </ul>
 
 <h2>What it sends, and when</h2>
 <ul>
-<li>Only when you click the extension's button on a product page (or, if you hold a pass and turned on auto-check, when you open a product page), it sends to Landed (landed-wheat.vercel.app): the product fields above, the shop's host name (for example amazon.in, never the full page address), the country you chose, the extension version, and your Landed sign-in token and pass token if you connected your account.</li>
+<li>Only when you click "Check this page" in the extension's window or its button on a product page (or, if you hold a pass and turned on auto-check, when you open a product page), it sends to Landed (landed-wheat.vercel.app): only the product name, brand, model, barcode number, price and currency, the shop's host name (for example amazon.in, never the full page address), the country you chose, the extension version, and your Landed sign-in token and pass token if you connected your account.</li>
 <li>Your network address reaches our host as part of any internet request. We use only a salted hash of it to count free checks, as described in the main <a href="/privacy.html">Privacy Policy</a>.</li>
-<li>Every few hours the extension asks Landed for its settings (supported shops and the minimum version). That request contains no information about you or your pages.</li>
+<li>Every few hours the extension asks Landed for its settings (the shops where its button appears, the minimum version and whether live prices are connected). That request contains no information about you or your pages.</li>
 </ul>
 
 <h2>What is stored, and for how long</h2>
 <ul>
 <li><b>On your device</b> (Chrome extension storage): your chosen country, the auto-check setting, the last settings answer from Landed, and your Landed sign-in token (it expires in about an hour) plus pass token if you connected. Delete them any time with "Delete everything this extension stored" in the extension's settings, or by removing the extension.</li>
-<li><b>On Landed's servers:</b> the comparison result for a product is cached for a few hours under the product name, not tied to you. Daily counters of checks are kept under a hashed account ID or hashed network ID for up to two days, and a monthly total without any ID. The page price you send is used only to answer that one request and is not stored. If you are signed in, your saved searches work as described in the main Privacy Policy.</li>
+<li><b>Your own price history, on your device only:</b> each time you click to check a page, the price the extension read there is kept with the page address (without tracking parameters) so the extension can show "Your own checks of this page". Up to 200 pages and 90 prices each, oldest removed first. It records only pages you explicitly checked, never pages you only visited, and it is never sent to Landed or anyone else. Delete it with "Clear my history" in the extension's settings.</li>
+<li><b>On Landed's servers:</b> the comparison result for a product is cached for a few hours under the product name, not tied to you. Daily counters of checks are kept under a hashed account ID or hashed network ID for up to two days, and a monthly total without any ID. Landed also keeps its own price history for each product: the lowest delivered price its comparisons found each day, not tied to anyone, built only from what Landed saw (never bought or back-filled). If you are signed in to a verified Landed account, the price you saw on the shop's page may be added, as a day and a price only, to a separate "seen on this shop" series for that product (keyed by the Amazon or Flipkart product ID when the page has one) (at most once a day per account; prices far from the usual are refused; kept for 365 days; your account is not stored with it). Signed out, the page price you send is used only to answer that one request and is not stored. If you are signed in, your saved searches work as described in the main Privacy Policy.</li>
 </ul>
 
 <h2>Who receives data</h2>

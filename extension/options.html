@@ -3,22 +3,27 @@
 <body class="opt">
 <h1>Landed settings</h1>
 <label>Your country <select id="dest"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
-<label class="row"><input type="checkbox" id="auto"> Check automatically on product pages. Landed allows this only with a pass; otherwise click the badge.</label>
+<label class="row"><input type="checkbox" id="auto"> Check automatically on product pages of the main shops. Landed allows this only with a pass; otherwise click the badge or the Landed icon.</label>
+<label class="row"><input type="checkbox" id="hist"> Show price history automatically on Amazon and Flipkart pages (off by default). When on, opening a product page there sends its product ID, name, price and the shop's host name to Landed, and Landed adds the day.</label>
 <p id="acct" class="m"></p>
 <button type="button" id="connect">Connect Landed account</button> <button type="button" id="disconnect" hidden>Disconnect</button>
 
 <h2>What this extension reads and sends</h2>
 <ul>
-<li>It runs only on the shops listed in its permissions, and shows a badge only on product pages.</li>
+<li>It reads a page only when you click the Landed icon in the toolbar, and only the tab you clicked it on. Chrome gives it that one tab until you leave the page.</li>
+<li>On the main shops (Amazon, Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt, noon) it can also show a small badge on product pages, read on the page itself.</li>
 <li>From a product page it reads the product name, brand, model, barcode number (GTIN) and the price and currency shown.</li>
-<li>When you click the badge, it sends those fields, the shop's host name (for example amazon.in, not the page address) and your chosen country to Landed.</li>
-<li>It never reads your browsing history, other tabs, pages on other sites, form fields or anything you type.</li>
-<li>Stored on this device only: your country, the auto-check setting, and a sign-in token from Landed that expires in about an hour.</li>
+<li>When you click "Check this page" (or the badge), it sends those fields, the shop's host name (for example amazon.in, not the page address) and your chosen country to Landed.</li>
+<li>It never reads your browsing history, other tabs, form fields or anything you type.</li>
+<li>Stored on this device only: your country, the auto-check setting, a sign-in token from Landed that expires in about an hour, and your own price history: the price each check you clicked read on that page (up to 200 pages, 90 prices each). It is never sent anywhere.</li>
+<li>Automatic price history on Amazon and Flipkart is off until you turn it on. When on, opening a product page there sends its product ID (the Amazon ASIN or Flipkart product ID), name, price, currency and the shop's host name, so Landed can show and extend its own price record for that product.</li>
 <li>Links to cheaper shops may be affiliate links: Landed may earn a commission. It costs you nothing and never changes the ranking. Amazon links are never tagged by the extension.</li>
 </ul>
 <p><a href="https://landed-wheat.vercel.app/extension-privacy.html" target="_blank" rel="noopener">Full privacy policy</a></p>
-<button type="button" id="clear">Delete everything this extension stored</button>
+<button type="button" id="clearOwn">Clear my history</button> <button type="button" id="clear">Delete everything this extension stored</button>
 <p id="msg" class="m" role="status"></p>
 <p class="m" id="ver"></p>
+<script src="src/core.js"></script>
+<script src="src/view.js"></script>
 <script src="ui.js"></script>
 </body></html>

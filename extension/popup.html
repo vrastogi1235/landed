@@ -3,13 +3,25 @@
 <body class="pop">
 <h1>Landed</h1>
 <p>Checks whether a trusted seller elsewhere is cheaper, delivered to your country with shipping, duty, tax and currency added.</p>
+<p id="found" class="m" role="status">Reading this page…</p>
 <button type="button" id="check" class="go">Check this page</button>
 <p id="msg" class="m" role="status"></p>
+<div id="result" class="res" hidden></div>
+<div id="optin" class="res" hidden>
+<p><b>Show price history automatically on Amazon and Flipkart pages?</b></p>
+<p class="m">If you turn this on, opening a product page on Amazon or Flipkart sends its product ID, name, price and the shop's host name to Landed (Landed adds the day), and a small price chart appears on the page. Off until you say yes; change it any time in settings.</p>
+<button type="button" id="optinYes">Turn on</button> <button type="button" id="optinNo">No thanks</button>
+</div>
 <label>Your country <select id="dest"><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="AE">UAE</option></select></label>
-<label class="row"><input type="checkbox" id="auto"> Check automatically on product pages (pass holders only)</label>
+<label class="row"><input type="checkbox" id="auto"> Check automatically on product pages of the main shops (pass holders only)</label>
+<label class="row"><input type="checkbox" id="hist"> Show price history automatically on Amazon and Flipkart pages</label>
 <p id="acct" class="m"></p>
 <button type="button" id="connect">Connect Landed account</button> <button type="button" id="disconnect" hidden>Disconnect</button>
 <p class="m">Links to cheaper shops may be affiliate links. Landed may earn a commission, it costs you nothing and never changes the ranking.</p>
 <p class="m"><a href="options.html" target="_blank">Settings and privacy</a> · <span id="ver"></span></p>
+<script src="src/core.js"></script>
+<script src="src/extract.js"></script>
+<script src="src/view.js"></script>
+<script src="src/collect.js"></script>
 <script src="ui.js"></script>
 </body></html>

@@ -1,6 +1,7 @@
 // Service worker. The only part of the extension that talks to the network, and only to the Landed API.
 // Stored in chrome.storage.local: the short-lived access token from the Landed site, an optional pass token, the chosen
-// country, the auto-check switch and the cached /api/extconfig answer. Nothing about the pages the user visits is stored.
+// country, the auto-check switch, the cached /api/extconfig answer, and the private local history: prices the user's own
+// checks read, per page (ownHistory, capped, never sent anywhere). Nothing about pages the user only visits is stored.
 importScripts('src/core.js');
 const X = globalThis.LandedExt;
 const API = X.API_ORIGIN;
@@ -34,11 +35,44 @@ async function check(product, host, auto) {
   } catch { return { state: 'error', message: 'Could not reach Landed. Check your connection.' }; }
 }
 
+// Opt-in automatic price history on Amazon and Flipkart: only when the user turned it on (checked here, not only in the
+// page). Sends the marketplace product ID, name, price, currency and shop host; the server adds the day.
+async function history(product, host) {
+  const { autoHistory, session } = await get(['autoHistory', 'session']);
+  if (autoHistory !== true || !product || !product.pid) return null;
+  const cfg = await config();
+  if (cfg && (cfg.disabled || X.cmpVersion(X.VERSION, cfg.minVersion) < 0)) return null;
+  const headers = { 'content-type': 'application/json', 'x-landed-ext-version': X.VERSION };
+  if (session && session.exp > Date.now() + 30000) headers.authorization = 'Bearer ' + session.access;
+  const { dest } = await get('dest');
+  try {
+    const r = await fetch(API + '/api/exthistory', { method: 'POST', headers, body: JSON.stringify(X.buildCheckBody(product, host, dest || 'IN', false)) });
+    const j = await r.json().catch(() => null);
+    return j && j.state === 'history' ? j.history : null;
+  } catch { return null; }
+}
+
+// Private local history: the price this check read on the page, kept on this device only.
+async function remember(pageKey, product) {
+  if (typeof pageKey !== 'string' || !pageKey || !(product.price > 0)) return;
+  const { ownHistory } = await get('ownHistory');
+  await chrome.storage.local.set({ ownHistory: X.addOwnPoint(ownHistory, pageKey, product.title, product.price, product.currency, Date.now()) });
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return false;
-  if (msg && msg.type === 'check' && msg.product && sender.tab) { check(msg.product, msg.host, msg.auto === true).then(reply); return true; }
+  // From the popup (an extension page, no tab) or the badge on a listed shop. A popup check is never automatic.
+  if (msg && msg.type === 'check' && msg.product && typeof msg.host === 'string') {
+    const auto = !!sender.tab && msg.auto === true;
+    (auto ? Promise.resolve() : remember(msg.pageKey, msg.product).catch(() => {})) // only checks the user clicked are kept
+      .then(() => check(msg.product, msg.host, auto)).then(reply);
+    return true;
+  }
+  if (msg && msg.type === 'history' && sender.tab && msg.product && typeof msg.host === 'string') { history(msg.product, msg.host).then(reply); return true; }
+  if (msg && msg.type === 'own') { get('ownHistory').then((s) => reply((s.ownHistory || {})[msg.pageKey] || null)); return true; }
+  if (msg && msg.type === 'clearOwn') { chrome.storage.local.remove(['ownHistory']).then(() => reply({ ok: true })); return true; }
   if (msg && msg.type === 'status') {
-    get(['session', 'dest', 'autoCheck']).then(async (s) => reply({ connected: !!(s.session && s.session.exp > Date.now()), expired: !!(s.session && s.session.exp <= Date.now()), plan: !!(s.session && s.session.plan),
+    get(['session', 'dest', 'autoCheck', 'autoHistory', 'autoHistoryAsked']).then(async (s) => reply({ autoHistory: s.autoHistory === true, autoHistoryAsked: s.autoHistoryAsked === true, connected: !!(s.session && s.session.exp > Date.now()), expired: !!(s.session && s.session.exp <= Date.now()), plan: !!(s.session && s.session.plan),
       dest: s.dest || 'IN', autoCheck: s.autoCheck === true, config: await config(), version: X.VERSION }));
     return true;
   }

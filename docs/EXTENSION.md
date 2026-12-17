@@ -2,6 +2,38 @@
 
 Written 2026-12-16. Companion to [GROWTH-IDEAS.md](GROWTH-IDEAS.md) idea 12, [PRICING-AND-COSTS.md](PRICING-AND-COSTS.md), [AFFILIATE-SETUP.md](AFFILIATE-SETUP.md) and [ANTI-ABUSE.md](ANTI-ABUSE.md). The store listing text is in [CHROME-STORE-LISTING.md](CHROME-STORE-LISTING.md).
 
+## Version 0.2.0 and 0.3.0 (2026-12-16/17): works on any shop, reads the page at click time, price history
+
+**The 0.1.0 bug the owner hit on Flipkart.** The popup's "Check this page" only sent a message to the content script. That script ran once at page load on the 15 listed domains, and returned before registering its message listener when the page had no product at that moment. So it failed (a) in tabs opened before the extension was installed or reloaded, (b) on single-page shops such as Flipkart, where going from search to a product changes the page without a reload (the script ran on the search page, found nothing, registered nothing), and (c) on every other shop. The popup then said "Open a product page on a supported shop", which was wrong. The footer said "Live prices are not connected" because `live` sat inside a code comment in `lib/ext.js`, so `/api/extconfig` never sent it. Extraction itself was fine: the Flipkart page has one JSON-LD array with a Product.
+
+**What changed:**
+- **Read at click time, any shop.** The popup injects one packaged function (`extension/src/collect.js`, `LandedExt.collectPage`) into the tab the user clicked the icon on, with `chrome.scripting.executeScript` under `activeTab`. It returns the raw parts (JSON-LD blocks, product meta tags, microdata, first h1, a conservative visible price, the number of buy buttons, page language, content type, canonical address) and the popup runs the pure `extractProduct`. `activeTab` gives one tab, only after a user gesture, only until navigation, so no broad host permission is needed: `host_permissions` is still the Landed API only. This fixes old tabs, single-page shops and unlisted shops in one step.
+- **Generic shop profile.** Title from JSON-LD, then microdata, then og:title (product pages only), then the listed shop's selector, then an h1 with one to six buy buttons and a price shown near it. Price from JSON-LD offers, microdata, product meta, the shop selector, the twitter price card, then the visible price. Currency from an explicit code, then the symbol, then the domain ending (.in, .uk, .de, .ae, .us) or an unambiguous page language (en-IN, en-GB, de-DE, ar-AE; en-US is ignored). A bare "$" is USD only on a US shop. Titles lose shop names, "Buy ... Online", "at Best Price", and colour words in brackets or comma lists, but keep model, storage and RAM. A store name used as the brand and a page handle used as the model (Shopify) are dropped.
+- **Not a product page** (blog review, search, category, cart, checkout, PDF, browser pages): the popup says "This does not look like a product page".
+- **No price on the page:** the check still runs; the answer says "Price on this page not read" and lists up to 3 best trusted delivered prices as plain links (no affiliate wrapping, no "cheaper" claim).
+- **The badge on listed shops stays, as an extra.** `content.js` registers its listener first, re-reads the page when the address, title or h1 changes (checked at most once a second, plus `popstate`: a content script cannot see the page's own `pushState`), and shows or hides the badge.
+- **Server accepts any public shop host.** `cleanCheck` refuses IP literals, localhost, single-label and internal names (.local, .internal, .lan, .corp, .test, .example, .invalid, .onion, .arpa) and Landed's own host and `SITE_URL`. A listed shop keeps its home country; any other gets one from its domain ending, else from the price currency (INR India, USD US, GBP UK, AED UAE, EUR counted as Germany). Every guard is unchanged: kill switch, minimum version, throttle, quotas, monthly cap, the site's meters, free-trial guard, cache and circuit breaker (through `route`), exact-origin CORS. One check is still at most one cached comparison.
+- **`/api/extconfig` now sends `live`** (true when `SOURCE_MODE` resolves to live or feed, the same rule extcheck uses to answer "unavailable") and `historyStored`. The popup shows "Live prices are not connected on Landed yet" only when `live === false`. `supportedDomains` still means "where the automatic badge runs".
+- **Result in the popup.** Title, verdict, best delivered offer, saving against this page when the page price is known, up to 3 alternatives, the affiliate disclosure above the links, "See full comparison on Landed", the time prices were checked, and clear states for not connected, quota used, unavailable, could not identify and which version. The popup and the in-page panel share `LandedExt.render` in `src/view.js` (createElement and textContent only).
+
+**Tested on real pages** in the built-in browser on 2026-12-16 by running the collector in the page: Flipkart product (S25, JSON-LD, title gains "(12 GB RAM)" from the h1, ₹91,499), Flipkart search (rejected), Croma category (rejected) then a product reached by single-page navigation (iPhone 17 Pro, og:type product, ₹125,990), Reliance Digital category (rejected, 10 buy buttons) and product (POCO X7, JSON-LD, ₹19,999; out of stock, so its button says "Notify Me"), and boAt (a Shopify store not on the list: ₹999 with GTIN; the store name in `brand` was dropped). Amazon refused the browser pane, and Vijay Sales did not load in it, so those two rest on fixtures only. Re-run on 2026-12-17 with the 0.3.0 files: a Flipkart product page gave Samsung Galaxy S25 5G Snapdragon (128 GB), ₹57,999 INR, pid flipkart:MOBHQDMKYG8JCE4R, 1 buy button; it also showed that Flipkart collapses long h1s to "...more", which is now ignored. The same run caught a real bug the unit tests had missed (a code comment had swallowed four collector fields, so the popup rejected every page); a fake-DOM collector test now guards it. Known limit: a Flipkart product reached without ?pid= keys on its itm id, so one product can have two "seen on" series. Reliance Digital's old selectors (`.pdp__title`) no longer exist; its price selector is now `.product-price`.
+
+## Price history
+
+Landed has no licensed third-party price history and never back-fills. Two separate series, never mixed:
+
+1. **Landed's own record** (`lib/pricehist.js`, the same one the site shows): the lowest landed total a comparison saw, per product key, destination and day. `/api/extcheck` reads it with `readHistory` and the same key (`parseProduct(query).key`, the key `compareCore` records under; in the rare case where compare learns a brand from the listings, its key differs and the extension then shows "No history yet" rather than a wrong series). It returns `history.landed = { points: [[day, landedPrice, currency]] (max 120), since, count, currency, low, high, verdict, sentence }`. `summarise` still refuses a verdict before 5 days; the sentence then says "Not enough history yet: tracking started 12 Dec, 1 data point". With 5 days or more: "Landed has tracked this product since 12 Dec. Today's price is near the lowest we have seen" (or lower than usual, about usual, higher than usual). Points only accrue in live mode, because compare records only live results.
+2. **"Seen on <shop>"**: the price a check read on the shop's page, key `po:<productKey>:<host>:<currency>`, value `[[day, price]]` only. Recorded only for a signed-in verified account, at most once per account, product, shop and day (guard key `pou:<sha256(APP_SECRET|account|key|host)>:<day>`, 2-day TTL, so no account ID is stored), only finite prices above 0 and below 10^8 in a supported currency, refused outside 0.3x to 3x of the recent median once 3 prices exist, the first price of a day stands, 120 days kept, 365-day TTL. It is never used to rank anything or for a "cheaper" claim. Returned as `history.page` and shown in the popup from 2 points.
+
+**Needs the shared database.** With the in-memory store (no Upstash or Supabase), each serverless instance has its own memory, so history cannot persist. Users then just see "No history yet."; the owner can see `historyStored: false` in `/api/extconfig`.
+
+**Version 0.3.0: marketplace product IDs and opt-in automatic history.** The "seen on" series is keyed by the marketplace product ID when the page has one: Amazon `amazon.<tld>:<ASIN>` from `/dp/<ASIN>` or `/gp/product/<ASIN>`, Flipkart `flipkart:<pid>` from the `pid` parameter, else the `itm` id in the path (`LandedExt.marketKey` in `extension/src/core.js`); other shops use `<productKey>@<host>`. An ID is used only when it belongs to the shop in the request. `lib/obs.js` exports the reusable pure helpers `canonicalProductKey(url)`, `recordObservation(store, key, { price, currency }, { account, secret, now })` and `readObservationSeries(store, key)`, so a site page can show the same series. Stored value per series: `{ c: currency, p: [[day, price]] }`; a price in another currency is refused (`currency_mismatch`) rather than resetting the series. The check body gained one optional field, `pid`.
+
+`POST /api/exthistory` (body as extcheck, `pid` required and matching the shop): history only, store reads plus at most one observation a day for a verified account. It never runs a search, so it costs nothing and uses no check quota; it has its own burst throttle and obeys the kill switch. The extension calls it only for the opt-in "Show price history automatically on Amazon and Flipkart pages" setting: off by default, asked once in the popup with one sentence on what is sent (product ID, name, price, shop host; the server adds the day), changeable in settings, and enforced again in the service worker. When on, a small chart card appears above the badge on Amazon and Flipkart product pages.
+
+**Private local history (no server needed).** Each price a user-clicked check read is kept in `chrome.storage.local` (`ownHistory`), keyed by the page address without tracking parameters (only pid, id, sku, variant and similar product parameters stay), one point per day, 90 points per page, 200 pages, oldest removed first. Automatic checks are not recorded. It is shown as "Your own checks of this page" and never sent anywhere. Options has "Clear my history". The sparklines are inline SVG built with `createElementNS` from `LandedExt.sparkPath`, a pure function.
+
+
 ## What was asked, and what was built
 
 The owner asked for: an extension that shows, on any product page, whether the same product is cheaper elsewhere at the real landed cost; a "Download extension" button on the site; publication on the Chrome Web Store; and a way to earn money from it. The owner also wrote "features like this in our site", and an attachment may not have arrived. I built the version described in text and did not guess at the missing attachment. If it showed a specific design or competitor, send it again.
@@ -11,8 +43,8 @@ Built:
 | Part | Where |
 |---|---|
 | MV3 extension: service worker, content script with a badge and panel in a closed Shadow DOM, popup, options page, icons | `extension/` |
-| Pure logic the tests import: supported shops, lookalike refusal, version check, connect-message check, product extraction, price parsing, panel wording | `extension/src/core.js`, `extract.js`, `view.js` |
-| API: `POST /api/extcheck`, `GET /api/extconfig` | `lib/ext.js` (needs the router patch below) |
+| Pure logic the tests import: the page collector (`collect.js`), listed shops and any-shop profile, lookalike refusal, version check, connect-message check, product extraction, price parsing, panel wording | `extension/src/core.js`, `extract.js`, `view.js` |
+| API: `POST /api/extcheck`, `GET /api/extconfig` | `lib/ext.js` (registered in `lib/router.js`) |
 | Install page with the download button, "Connect extension", privacy statement | `public/extension.html`, `public/extension.js`, `public/extension-model.js` |
 | Privacy policy for the store's privacy tab | `public/extension-privacy.html` |
 | Deterministic zip and icon generator, no dependencies | `scripts/pack-extension.mjs`, `scripts/make-icons.mjs`, output in `public/downloads/` |
@@ -23,7 +55,7 @@ Built:
 
 Sources were read on 2026-12-16. Anything not confirmed on an official page is marked **unverified**.
 
-1. **"Any product page" became "product pages on 15 listed shops".** The Chrome Web Store asks for "the narrowest permissions necessary". Its review page also says broad host patterns such as `<all_urls>` get more scrutiny, and reviews take longer when "dangerous permissions" are requested. Running on every site would also read pages the extension has no use for, which the Limited Use rules forbid. So the extension declares content scripts only for the shops in `extension/src/core.js`, and its only permission is `storage`. To add a shop, edit `SHOPS`, update the manifest (a test keeps the two in sync), then publish an update. Each new shop means another review.
+1. **"Any product page" is done with `activeTab`, not with broad host access.** The Chrome Web Store asks for "the narrowest permissions necessary" and gives broad host patterns such as `<all_urls>` more scrutiny. Since 0.2.0 the extension reads a page only when the user clicks its icon (`activeTab` plus `scripting`), so it works on any shop without reading pages it has no use for. Its permissions are `storage`, `activeTab` and `scripting`, and host access only to the Landed API. The automatic badge still runs only on the shops in `SHOPS` (`extension/src/core.js`, kept in sync with the manifest by a test).
 2. **Amazon links are never tagged by the extension.** Amazon's Associates Program Policies (last updated 14 April 2026) restrict Special Links and Program Content in "any client-side software application (e.g., a browser plug-in, helper object, toolbar, extension". The exception is Approved Mobile Applications. They also say a site "may only show prices and availability" that Amazon serves or that come from Creators API / PA-API. `lib/ext.js` therefore strips every `AMAZON_TAG_*` before it builds a link, and ignores `AMAZON_TAG_ON_LIVE`. A test checks this. The biggest affiliate programme in India is therefore not available to the extension. Showing Amazon prices that came from the search API is already a risk on the site (AFFILIATE-SETUP.md), and the extension adds nothing to it because Amazon rows are plain links.
 3. **Affiliate links appear only on a cheaper alternative the user clicks.** The Chrome Web Store affiliate policy (announced 11 March 2025, enforced from 10 June 2025) has three parts. First, "related user action is required before the inclusion of each affiliate code, link, or cookie". Second, the link must bring "a direct and transparent user benefit related to the extension's core functionality". Third, the programme "must be described prominently" on the store listing, in the UI, and before installation. The extension never changes the page the user is on. It never rewrites a link, never sets or overwrites a cookie, and never adds a link when nothing cheaper was found (it returns `no_cheaper` with plain links). The disclosure sits above the links in the panel, and also appears in the popup, the options page, the install page, the store description and the privacy policy. **Silently overwriting another site's affiliate cookie is forbidden. It also takes commission from creators who earned it, so it is not built and must never be built.**
 4. **Fictional demo data is never shown on a real shop page.** The site's default `SOURCE_MODE=demo` has made-up offers. `/api/extcheck` answers `unavailable` unless a live or feed source is connected. Only tests set `EXT_ALLOW_DEMO=1`, and the panel labels that data DEMO.
@@ -51,7 +83,7 @@ Sources:
 
 ## How it works
 
-1. **On a supported shop's product page**, the content script reads the page's own product data and nothing else. Sources, in order: JSON-LD (single object, arrays, `@graph`, `mainEntity`), schema.org microdata, OpenGraph product meta tags, and as a fallback the shop's product-title and price elements. It reads title, brand, model or MPN, GTIN, price and currency. A page without a product, such as search, category or cart pages, gets no badge and nothing is read further. The extension never reads browsing history, other tabs, cookies or form fields.
+1. **When the user clicks the Landed icon** the popup reads the current tab (see version 0.2.0 above). **On a listed shop's product page**, the content script also reads the page's own product data and nothing else. Sources, in order: JSON-LD (single object, arrays, `@graph`, `mainEntity`), schema.org microdata, OpenGraph product meta tags, and as a fallback the shop's product-title and price elements. It reads title, brand, model or MPN, GTIN, price and currency. A page without a product, such as search, category or cart pages, gets no badge and nothing is read further. The extension never reads browsing history, other tabs, cookies or form fields.
 2. It shows one small badge, "Check cheaper on Landed". **Nothing is sent until the user clicks it.** Auto-check is off by default. If it is on, the service worker makes no request at all unless a connected pass is stored, and the server refuses automatic checks without a pass too (`auto_needs_pass`). An automatic check stays silent unless it finds something cheaper.
 3. The service worker posts the fields, plus the shop **host name only** and the user's chosen country, to `/api/extcheck`.
 4. The server checks the kill switch, the minimum version, a burst throttle and the **extension quota**. It then runs **the same comparison as the site** through `route()`. That means the same product-key cache, the same meters, pass caps, free-trial guard (2 lifetime searches for a free account, the canonical email and network rules), the same monthly ceiling, and the same circuit breaker. Signed-out callers get only the winner, as on the site.
@@ -63,10 +95,11 @@ Answer shape (compact; the full comparison is never sent):
 { state: cheaper | no_cheaper | unidentified | no_trusted | needs_variant | unavailable | limit | needs_plan | paused | auto_needs_pass | update_required | disabled | error,
   reason: cheaper_elsewhere | page_is_cheapest | no_other_shop | page_price_unknown | no_exact_match | no_product_name | no_trusted_offer | no_live_source | daily_cap | monthly_cap | store_unavailable | ...,
   product, dest, currency, page: { total, imported, note } | null, best: { shop, country, total, url, affiliate, trusted, estimate } | null,
-  savings, alternatives: [up to 3, signed-out gets 1], disclosure, demo, label, checkedAt, fxDate, siteUrl, usage, estimateNote }
+  savings, alternatives: [up to 3, signed-out gets 1], disclosure, demo, label, checkedAt, fxDate, siteUrl, usage, estimateNote,
+  history: { landed: { points, since, count, currency, low, high, verdict, sentence }, page: { host, points, count, since, sentence } | null } }
 ```
 
-`GET /api/extconfig` returns `{ minVersion, disabled, supportedDomains, quotas, freeAccountLifetime, autoCheckNeedsPass, live, extensionIds, storeUrl }`. Until the router patch is applied it answers 404; the install page and the extension handle that.
+`GET /api/extconfig` returns `{ minVersion, disabled, supportedDomains, quotas, freeAccountLifetime, autoCheckNeedsPass, live, historyStored, extensionIds, storeUrl }`. The router registers both handlers (`lib/router.js`).
 
 ## Cost safety
 
@@ -121,21 +154,6 @@ Threat model:
 | A lookalike shop domain | The extension running on a phishing page | Exact domain or subdomain matching only. Tests refuse `amazon.in.evil.com`, `amaz0n.in`, `evil-amazon.in` and others |
 | A web page calling `/api/extcheck` | Uses the visitor's own quota only | CORS exact-match allowlist (`EXT_ORIGINS` plus the site), no credentials, no wildcard. The real controls are quotas, because CORS does not stop scripts |
 | A bad extension release | Wrong data or a flood of calls | `EXT_MIN_VERSION` and `EXT_DISABLED=1`, read by `/api/extconfig` and enforced again on every check |
-
-## Patch for lib/router.js (please apply; I did not edit the router)
-
-Two lines. Add the import near the other imports, and register the handlers next to the partner handlers:
-
-```js
-import { extHandlers } from './ext.js';
-```
-
-```js
-// Browser extension: POST /api/extcheck and GET /api/extconfig (docs/EXTENSION.md). `route` gives it the same comparison as the site.
-Object.assign(handlers, extHandlers({ json, bad, body, throttle, acct, getStore, route }));
-```
-
-`route` is a function declaration, so it is hoisted and usable here. After applying, `GET /api/extconfig` should return JSON, and `npm test` stays green. The extension tests call `extHandlers` with the real `route`, so they already exercise this wiring.
 
 ## CSP and headers
 
@@ -195,10 +213,11 @@ These are arithmetic on assumptions, not forecasts. Without the 2,000 cap the 10
 
 ## Known limits and shortcuts
 
-- The selector fallback for Flipkart, Best Buy and others uses class names that shops change often. JSON-LD and meta tags are the reliable path. When a selector breaks, the badge simply does not appear on that shop.
-- Amazon's `.a-offscreen` picks the first price on the page, which is usually but not always the main one.
-- Single-page navigation: the badge stays from the first product page, and the product is read again at click time.
+- The selector fallback for Flipkart, Best Buy and others uses class names that shops change often. JSON-LD and meta tags are the reliable path, and the generic h1 plus visible price path covers the rest.
+- Amazon's price is read from the core price block first, then the first `.a-price .a-offscreen`. Amazon could not be opened in the test browser, so this is fixture-tested only.
+- The visible-price heuristic (largest currency-marked text within 1200 px of the h1, not struck through, not MRP or EMI) can pick a wrong price on unusual layouts. It is used only when the page has no price in its data, and the popup shows the price it read before anything is sent.
+- A shop whose page needs a login or a bot check cannot be read until the user passes it in their own browser.
 - The GTIN is validated and accepted but not yet used in the search (the search API works on names). It is a better cache key later.
 - The extension quota is not refunded when the comparison fails.
 - Only Chrome (and Chromium browsers that accept Chrome Web Store extensions) is targeted. A Firefox build would need `browser_specific_settings` and a separate AMO review.
-- The extension could not be loaded and clicked in a real Chrome in this session. Its pure logic is tested in Node. Load it unpacked and try one product page per shop before submitting.
+- The extension could not be loaded and clicked in a real Chrome in this session; the collector and extractor were run on real pages in the built-in browser instead. Load it unpacked, reload it on `chrome://extensions`, and try a product page on a few shops before submitting.

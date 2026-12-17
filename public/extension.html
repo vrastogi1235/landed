@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Landed browser extension: is it cheaper delivered elsewhere?</title>
-<meta name="description" content="A Chrome extension that, on a supported shop's product page, checks whether a trusted seller in another shop or country is cheaper once shipping, duty, tax and currency are added.">
+<meta name="description" content="A Chrome extension that, on the product page of any shop, checks whether a trusted seller in another shop or country is cheaper once shipping, duty, tax and currency are added.">
 <meta name="theme-color" content="#FFD92E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://landed-wheat.vercel.app/extension.html">
@@ -19,7 +19,7 @@
 <main class="legal">
 <p class="kicker">Browser extension for Chrome</p>
 <h1>Is it cheaper delivered from somewhere else?</h1>
-<p>On a product page at a supported shop, Landed shows a small "Check cheaper on Landed" button. Click it and Landed compares trusted sellers in other shops and countries at the price that actually lands at your door: item, shipping, import duty, tax and currency conversion. If nothing trusted is cheaper, it says so.</p>
+<p>On the product page of any shop, click the Landed icon in Chrome's toolbar, then "Check this page". Landed compares trusted sellers in other shops and countries at the price that actually lands at your door: item, shipping, import duty, tax and currency conversion. If nothing trusted is cheaper, it says so. It also shows Landed's own price history for the product, and a private history of your own checks kept on your device. On Amazon and Flipkart it can show a small price chart by itself, only if you turn that on. Version 0.3.0.</p>
 
 <div role="region" id="get" aria-labelledby="getH">
 <h2 id="getH">Get the extension</h2>
@@ -31,10 +31,10 @@
     <li>Download the zip above and unzip it into a folder.</li>
     <li>Open <code>chrome://extensions</code> in Chrome and switch on <b>Developer mode</b> (top right).</li>
     <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
-    <li>Open a product page on a supported shop and look for the yellow button at the bottom right.</li>
+    <li>Open a product page on any shop and click the Landed icon in the toolbar (pin it from the puzzle-piece menu). If you had the extension before, reload it on <code>chrome://extensions</code> first.</li>
   </ol>
 </div>
-<p class="mute">Supported shops: <span id="shops">Amazon (India, US, UK, Germany, UAE), Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt and noon.</span></p>
+<p class="mute">Works on any shop when you click the icon. The yellow button also appears by itself on: <span id="shops">Amazon (India, US, UK, Germany, UAE), Flipkart, Croma, Reliance Digital, Best Buy, Walmart, eBay, Currys, Argos, MediaMarkt and noon.</span></p>
 </div>
 
 <div role="region" aria-labelledby="connH">
@@ -47,11 +47,11 @@
 <div role="region" aria-labelledby="readH">
 <h2 id="readH">What the extension reads, and what it sends</h2>
 <ul>
-  <li><b>Where it runs:</b> only on the shops listed above. On any other site it does nothing.</li>
+  <li><b>Where it runs:</b> on the tab you click the Landed icon on, once, at that moment (Chrome's activeTab permission). On the shops listed above it can also show its button on product pages. It has no standing access to other sites.</li>
   <li><b>What it reads:</b> on a product page, the product's name, brand, model, barcode number (GTIN), price and currency, from the page's own product data. It does not read your browsing history, other tabs, other sites, search pages, forms, or anything you type.</li>
   <li><b>When it sends:</b> only when you click its button, or, if you hold a pass and switch on auto-check, when you open a product page.</li>
   <li><b>What it sends to Landed:</b> those product fields, the shop's host name (for example <code>amazon.in</code>, never the full page address), the country you chose, and your sign-in token if you connected it.</li>
-  <li><b>What it stores on your device:</b> your country, the auto-check setting and the short-lived sign-in token. You can delete them from the extension's settings.</li>
+  <li><b>What it stores on your device:</b> your country, the auto-check setting, the short-lived sign-in token, and your own price history (only pages you clicked to check, never sent anywhere). You can delete them from the extension's settings.</li>
   <li><b>What we keep:</b> the same as a search on this site: a cached result for the product, not tied to you, and daily counters under a hashed account or network ID. We do not sell data.</li>
 </ul>
 <p>Read the full <a href="/extension-privacy.html">extension privacy policy</a>.</p>
